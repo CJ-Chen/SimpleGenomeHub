@@ -6,6 +6,7 @@ package simplegenomehub.gui;
 
 import simplegenomehub.runtime.HubWorker;
 
+import simplegenomehub.i18n.I18n;
 import biocjava.bioDoer.Kegg.KeggBackEndConstants;
 import simplegenomehub.model.*;
 import simplegenomehub.model.GeneAnnotationData.AnnotationType;
@@ -41,6 +42,8 @@ public class AnnotationImportDialog extends JDialog {
     private SpeciesInfo targetSpecies;
     private GeneAnnotationData annotationData;
     private volatile boolean importSuccessful = false;
+    /** Annotation type written by the last successful import; used to open the browser on it. */
+    private AnnotationType importedType;
     
     // UI Components
     private ButtonGroup annotationTypeGroup;
@@ -83,7 +86,7 @@ public class AnnotationImportDialog extends JDialog {
      * Constructor
      */
     public AnnotationImportDialog(Window parent, SpeciesInfo species) {
-        super(parent, "Import Functional Annotations - " + species.getSpeciesName(), ModalityType.MODELESS);
+        super(parent, I18n.t("dialog.annotationImport.title", "name", species.getSpeciesName()), ModalityType.MODELESS);
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forComponent(parent));
         this.targetSpecies = species;
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forDataPath(species.getSpeciesDir()));
@@ -112,11 +115,11 @@ public class AnnotationImportDialog extends JDialog {
     private void initializeComponents() {
         // Annotation type selection with radio buttons
         annotationTypeGroup = new ButtonGroup();
-        goRadioButton = new JRadioButton("GO (Gene Ontology)", true);
-        keggRadioButton = new JRadioButton("KEGG (Pathway)");
-        interproRadioButton = new JRadioButton("InterPro (Domain)");
-        pfamRadioButton = new JRadioButton("Pfam (Protein Family)");
-        customRadioButton = new JRadioButton("Custom Annotation");
+        goRadioButton = new JRadioButton(I18n.t("dialog.annotationImport.label.typeGo"), true);
+        keggRadioButton = new JRadioButton(I18n.t("dialog.annotationImport.label.typeKegg"));
+        interproRadioButton = new JRadioButton(I18n.t("dialog.annotationImport.label.typeInterpro"));
+        pfamRadioButton = new JRadioButton(I18n.t("dialog.annotationImport.label.typePfam"));
+        customRadioButton = new JRadioButton(I18n.t("dialog.annotationImport.label.typeCustom"));
         
         annotationTypeGroup.add(goRadioButton);
         annotationTypeGroup.add(keggRadioButton);
@@ -126,15 +129,15 @@ public class AnnotationImportDialog extends JDialog {
         
         // File selection fields
         annotationFileField = new JTextField(50);
-        browseAnnotationButton = new JButton("Browse...");
+        browseAnnotationButton = new JButton(I18n.t("common.browse"));
         
         oboFileField = new JTextField(50);
         oboFileField.setEditable(false);
-        browseOboButton = new JButton("Choose...");
-        downloadOboButton = new JButton("Download Latest");
-        updateOboButton = new JButton("Update");
-        oboLabel = new JLabel("GO OBO Resource:");
-        oboStatusLabel = new JLabel("Resolving go-basic.obo status");
+        browseOboButton = new JButton(I18n.t("dialog.annotationImport.button.choose"));
+        downloadOboButton = new JButton(I18n.t("dialog.annotationImport.button.downloadLatest"));
+        updateOboButton = new JButton(I18n.t("dialog.annotationImport.button.update"));
+        oboLabel = new JLabel(I18n.t("dialog.annotationImport.label.oboResource"));
+        oboStatusLabel = new JLabel(I18n.t("dialog.annotationImport.status.resolvingObo"));
         oboStatusLabel.setForeground(Color.GRAY);
         
         keggBackendModeCombo = new JComboBox<>(new String[]{"Preset Backend", "Custom Backend"});
@@ -144,11 +147,11 @@ public class AnnotationImportDialog extends JDialog {
         SimpleGenomeHubUi.setComboBoxDisplayWidth(keggBackendTypeCombo, 220);
         keggRefFileField = new JTextField(50);
         keggRefFileField.setEditable(false);
-        browseKeggRefButton = new JButton("Choose...");
-        downloadKeggBackendButton = new JButton("Download Selected");
-        updateKeggBackendButton = new JButton("Update");
-        keggRefLabel = new JLabel("KEGG Backend:");
-        keggStatusLabel = new JLabel("Select KEGG backend mode");
+        browseKeggRefButton = new JButton(I18n.t("dialog.annotationImport.button.choose"));
+        downloadKeggBackendButton = new JButton(I18n.t("dialog.annotationImport.button.downloadSelected"));
+        updateKeggBackendButton = new JButton(I18n.t("dialog.annotationImport.button.update"));
+        keggRefLabel = new JLabel(I18n.t("dialog.annotationImport.label.keggBackend"));
+        keggStatusLabel = new JLabel(I18n.t("dialog.annotationImport.status.selectKeggMode"));
         keggStatusLabel.setForeground(Color.GRAY);
         String savedKeggMode = simplegenomehub.config.SimpleGenomeHubConfig.getInstance()
             .getProperty(simplegenomehub.config.SimpleGenomeHubConfig.KEGG_BACKEND_MODE);
@@ -167,7 +170,7 @@ public class AnnotationImportDialog extends JDialog {
         SimpleGenomeHubUi.setComboBoxDisplayWidth(delimiterCombo, 160);
         
         // Validation status
-        validationLabel = new JLabel("File format will be validated");
+        validationLabel = new JLabel(I18n.t("dialog.annotationImport.status.formatValidated"));
         validationLabel.setForeground(Color.GRAY);
         
         // Preview area
@@ -181,11 +184,11 @@ public class AnnotationImportDialog extends JDialog {
         progressBar.setStringPainted(true);
         progressBar.setVisible(false);
         
-        statusLabel = new JLabel("Select annotation files to import");
+        statusLabel = new JLabel(I18n.t("dialog.annotationImport.status.selectFiles"));
         
         // Action buttons
-        importButton = new JButton("Import Annotations");
-        cancelButton = new JButton("Cancel");
+        importButton = new JButton(I18n.t("dialog.annotationImport.button.import"));
+        cancelButton = new JButton(I18n.t("common.cancel"));
         importButton.setEnabled(false);
 
         alignActionButtonSizes();
@@ -201,9 +204,7 @@ public class AnnotationImportDialog extends JDialog {
         setLayout(new BorderLayout(10, 10));
         
         // Top: Instructions
-        JLabel instructionLabel = new JLabel(
-            "<html><b>Functional Annotation Import</b><br>" + 
-            "Import GO, KEGG, and other functional annotation files for enrichment analysis.</html>");
+        JLabel instructionLabel = new JLabel(I18n.t("dialog.annotationImport.header.instructions"));
         instructionLabel.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
         add(instructionLabel, BorderLayout.NORTH);
         
@@ -245,14 +246,14 @@ public class AnnotationImportDialog extends JDialog {
      */
     private JPanel createFileSelectionPanel() {
         JPanel panel = new JPanel();
-        panel.setBorder(new TitledBorder("Annotation Files"));
+        panel.setBorder(new TitledBorder(I18n.t("dialog.annotationImport.section.annotationFiles")));
         panel.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(3, 5, 3, 5);
         
         // Annotation type selection with radio buttons
         gbc.gridx = 0; gbc.gridy = 0; gbc.anchor = GridBagConstraints.NORTHWEST;
-        panel.add(new JLabel("Annotation Type:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.annotationImport.label.annotationType")), gbc);
         
         gbc.gridx = 1; gbc.gridwidth = 2; gbc.fill = GridBagConstraints.HORIZONTAL;
         JPanel radioPanel = new JPanel(new GridLayout(3, 2, 5, 2));
@@ -266,7 +267,7 @@ public class AnnotationImportDialog extends JDialog {
         
         // Main annotation file
         gbc.gridx = 0; gbc.gridy = 1; gbc.gridwidth = 1; gbc.anchor = GridBagConstraints.WEST;
-        panel.add(new JLabel("Annotation File:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.annotationImport.label.annotationFile")), gbc);
         
         gbc.gridx = 1; gbc.weightx = 1.0; gbc.fill = GridBagConstraints.HORIZONTAL;
         panel.add(annotationFileField, gbc);
@@ -276,7 +277,7 @@ public class AnnotationImportDialog extends JDialog {
         
         // Delimiter selection
         gbc.gridx = 0; gbc.gridy = 2; gbc.anchor = GridBagConstraints.WEST;
-        panel.add(new JLabel("File Format:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.annotationImport.label.fileFormat")), gbc);
         
         gbc.gridx = 1; gbc.weightx = 1.0; gbc.fill = GridBagConstraints.HORIZONTAL;
         panel.add(delimiterCombo, gbc);
@@ -323,7 +324,7 @@ public class AnnotationImportDialog extends JDialog {
 
         gbc.gridx = 0; gbc.gridy = 6; gbc.gridwidth = 1; gbc.anchor = GridBagConstraints.WEST;
         gbc.insets = new Insets(1, 5, 2, 5);
-        panel.add(new JLabel("Backend File:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.annotationImport.label.backendFile")), gbc);
 
         gbc.gridx = 1; gbc.weightx = 1.0; gbc.fill = GridBagConstraints.HORIZONTAL;
         panel.add(keggRefFileField, gbc);
@@ -344,13 +345,7 @@ public class AnnotationImportDialog extends JDialog {
         gbc.gridx = 0; gbc.gridy = 8; gbc.gridwidth = 3; gbc.fill = GridBagConstraints.BOTH;
         gbc.weighty = 0.3; // Allow vertical expansion
         
-        JTextArea formatInfo = new JTextArea(
-            "File format requirements:\n" +
-            "• Minimum 2 columns: Gene_ID and Annotation_ID\n" +
-            "• GO: Gene_ID, GO_ID [, Term, Evidence, Category]\n" +
-            "• KEGG: Gene_ID, KEGG_ID [, Pathway_Name]\n" +
-            "• Supports TAB, CSV, or other delimited formats\n" +
-            "• Drag and drop files directly into text fields", 6, 60);
+        JTextArea formatInfo = new JTextArea(I18n.t("dialog.annotationImport.header.formatInfo"), 6, 60);
         formatInfo.setEditable(false);
         formatInfo.setFont(SimpleGenomeHubStyle.FONT_MONOSPACED_PLAIN_11);
         formatInfo.setBackground(new Color(248, 248, 248));
@@ -382,7 +377,7 @@ public class AnnotationImportDialog extends JDialog {
      */
     private JPanel createPreviewPanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(new TitledBorder("File Preview"));
+        panel.setBorder(new TitledBorder(I18n.t("dialog.annotationImport.section.filePreview")));
         
         JScrollPane scrollPane = new JScrollPane(previewArea);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -533,7 +528,7 @@ public class AnnotationImportDialog extends JDialog {
         }
         
         // Update status and revalidate
-        statusLabel.setText("Select " + selectedType.getShortName() + " annotation file");
+        statusLabel.setText(I18n.t("dialog.annotationImport.status.selectTypeFile", "type", selectedType.getShortName()));
         validateAndPreview();
         
         // Refresh the layout
@@ -550,13 +545,13 @@ public class AnnotationImportDialog extends JDialog {
         
         if (selectedType == AnnotationType.GO) {
             fileChooser.setFileFilter(new FileNameExtensionFilter(
-                "GO Annotation Files", "txt", "tsv", "gaf", "goa"));
+                I18n.t("dialog.annotationImport.filter.goFiles"), "txt", "tsv", "gaf", "goa"));
         } else if (selectedType == AnnotationType.KEGG) {
             fileChooser.setFileFilter(new FileNameExtensionFilter(
-                "KEGG Annotation Files", "txt", "tsv", "ko"));
+                I18n.t("dialog.annotationImport.filter.keggFiles"), "txt", "tsv", "ko"));
         } else {
             fileChooser.setFileFilter(new FileNameExtensionFilter(
-                "Annotation Files", "txt", "tsv", "csv"));
+                I18n.t("dialog.annotationImport.filter.annotationFiles"), "txt", "tsv", "csv"));
         }
         
         if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
@@ -572,14 +567,14 @@ public class AnnotationImportDialog extends JDialog {
     private void browseForOboFile() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setFileFilter(new FileNameExtensionFilter(
-            "GO OBO Files", "obo"));
+            I18n.t("dialog.annotationImport.filter.oboFiles"), "obo"));
         
         if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File selectedFile = fileChooser.getSelectedFile();
             if (!GoOboManager.validateOboFile(selectedFile)) {
                 JOptionPane.showMessageDialog(this,
-                    "Selected file is not a readable go-basic.obo file.",
-                    "Invalid GO OBO File", JOptionPane.ERROR_MESSAGE);
+                    I18n.t("dialog.annotationImport.message.invalidObo"),
+                    I18n.t("dialog.annotationImport.dialogTitle.invalidObo"), JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
@@ -591,7 +586,7 @@ public class AnnotationImportDialog extends JDialog {
 
     private void downloadLatestOboFile() {
         setGoOboButtonsEnabled(false);
-        oboStatusLabel.setText("Downloading latest go-basic.obo via TBtools provider...");
+        oboStatusLabel.setText(I18n.t("dialog.annotationImport.status.downloadingObo"));
         GoOboManager.downloadLatestToGlobalCache(this, () -> {
             GoOboManager.cacheOboForSpecies(targetSpecies, GoOboManager.getGlobalOboFile(), false);
             setGoOboButtonsEnabled(true);
@@ -609,7 +604,7 @@ public class AnnotationImportDialog extends JDialog {
 
         if (goOboResolution == null || !goOboResolution.exists()) {
             oboFileField.setText("");
-            oboStatusLabel.setText("No go-basic.obo found. Choose a local file or download the latest OBO.");
+            oboStatusLabel.setText(I18n.t("dialog.annotationImport.status.noObo"));
             oboStatusLabel.setForeground(Color.RED);
             updateOboButton.setEnabled(false);
             return;
@@ -634,14 +629,14 @@ public class AnnotationImportDialog extends JDialog {
     private void browseForKeggRefFile() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setFileFilter(new FileNameExtensionFilter(
-            "KEGG Reference Files", "keg", "txt", "tsv"));
+            I18n.t("dialog.annotationImport.filter.keggRefFiles"), "keg", "txt", "tsv"));
         
         if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File selectedFile = fileChooser.getSelectedFile();
             if (!KeggBackendManager.validateBackendFile(selectedFile)) {
                 JOptionPane.showMessageDialog(this,
-                    "Selected file is not a readable KEGG backend/reference file.",
-                    "Invalid KEGG Backend File", JOptionPane.ERROR_MESSAGE);
+                    I18n.t("dialog.annotationImport.message.invalidKeggBackend"),
+                    I18n.t("dialog.annotationImport.dialogTitle.invalidKeggBackend"), JOptionPane.ERROR_MESSAGE);
                 return;
             }
             selectedKeggBackendOverride = selectedFile;
@@ -684,8 +679,8 @@ public class AnnotationImportDialog extends JDialog {
         if (keggBackendResolution == null || !keggBackendResolution.exists()) {
             keggRefFileField.setText("");
             keggStatusLabel.setText(isKeggPresetMode()
-                ? "No preset KEGG backend available. Download the selected backend."
-                : "No custom KEGG backend selected.");
+                ? I18n.t("dialog.annotationImport.status.noPresetKegg")
+                : I18n.t("dialog.annotationImport.status.noCustomKegg"));
             keggStatusLabel.setForeground(Color.RED);
             updateKeggBackendButton.setEnabled(isKeggPresetMode());
             return;
@@ -701,7 +696,7 @@ public class AnnotationImportDialog extends JDialog {
 
     private void downloadSelectedKeggBackend() {
         setKeggButtonsEnabled(false);
-        keggStatusLabel.setText("Downloading KEGG backend via TBtools provider...");
+        keggStatusLabel.setText(I18n.t("dialog.annotationImport.status.downloadingKegg"));
         String backendType = getSelectedKeggBackendType();
         KeggBackendManager.downloadLatestPresetBackend(this, backendType, () -> {
             File globalFile = KeggBackendManager.getGlobalPresetBackendFile(backendType);
@@ -740,8 +735,8 @@ public class AnnotationImportDialog extends JDialog {
     private void validateAndPreview() {
         String filePath = annotationFileField.getText().trim();
         if (filePath.isEmpty()) {
-            previewArea.setText("Select an annotation file to see preview");
-            validationLabel.setText("No file selected");
+            previewArea.setText(I18n.t("dialog.annotationImport.preview.noFile"));
+            validationLabel.setText(I18n.t("dialog.annotationImport.status.noFileSelected"));
             validationLabel.setForeground(Color.GRAY);
             importButton.setEnabled(false);
             return;
@@ -749,8 +744,8 @@ public class AnnotationImportDialog extends JDialog {
         
         File file = new File(filePath);
         if (!file.exists()) {
-            previewArea.setText("File not found: " + filePath);
-            validationLabel.setText("File not found");
+            previewArea.setText(I18n.t("dialog.annotationImport.preview.fileNotFound", "path", filePath));
+            validationLabel.setText(I18n.t("dialog.annotationImport.status.fileNotFound"));
             validationLabel.setForeground(Color.RED);
             importButton.setEnabled(false);
             return;
@@ -762,8 +757,8 @@ public class AnnotationImportDialog extends JDialog {
         if (currentSelectedType == AnnotationType.GO) {
             refreshGoOboResolution();
             if (goOboResolution == null || !goOboResolution.exists()) {
-                previewArea.setText("GO import requires a usable go-basic.obo resource.\nChoose a local file or download the latest OBO.");
-                validationLabel.setText("GO OBO resource required");
+                previewArea.setText(I18n.t("dialog.annotationImport.message.oboRequired"));
+                validationLabel.setText(I18n.t("dialog.annotationImport.status.oboRequired"));
                 validationLabel.setForeground(Color.RED);
                 importButton.setEnabled(false);
                 return;
@@ -775,9 +770,9 @@ public class AnnotationImportDialog extends JDialog {
             refreshKeggBackendResolution();
             if (keggBackendResolution == null || !keggBackendResolution.exists()) {
                 previewArea.setText(isKeggPresetMode()
-                    ? "KEGG preset backend is required.\nDownload the selected backend or switch to custom backend."
-                    : "KEGG custom backend file is required.\nChoose a readable KEGG backend file.");
-                validationLabel.setText("KEGG backend required");
+                    ? I18n.t("dialog.annotationImport.message.keggPresetRequired")
+                    : I18n.t("dialog.annotationImport.message.keggCustomRequired"));
+                validationLabel.setText(I18n.t("dialog.annotationImport.status.keggRequired"));
                 validationLabel.setForeground(Color.RED);
                 importButton.setEnabled(false);
                 return;
@@ -789,7 +784,8 @@ public class AnnotationImportDialog extends JDialog {
             FileFormatInfo formatInfo = analyzeFileFormat(file);
             
             if (!formatInfo.isValid) {
-                previewArea.setText("Invalid file format:\n" + formatInfo.errorMessage + "\n\nFirst few lines:\n" + formatInfo.preview);
+                previewArea.setText(I18n.t("dialog.annotationImport.preview.invalidFormat", "error", formatInfo.errorMessage,
+                    "preview", formatInfo.preview));
                 validationLabel.setText(formatInfo.errorMessage);
                 validationLabel.setForeground(Color.RED);
                 importButton.setEnabled(false);
@@ -798,33 +794,36 @@ public class AnnotationImportDialog extends JDialog {
             
             // Show preview with detected format info
             StringBuilder preview = new StringBuilder();
-            preview.append("Format: ").append(formatInfo.delimiter.equals("\t") ? "Tab-delimited" : 
-                          formatInfo.delimiter.equals(",") ? "CSV" : "Other delimited").append("\n");
-            preview.append("Columns: ").append(formatInfo.columnCount).append("\n");
-            preview.append("Sample data rows: ").append(formatInfo.dataRows).append("\n\n");
+            preview.append(I18n.t("dialog.annotationImport.preview.format", "value",
+                formatInfo.delimiter.equals("\t") ? I18n.t("dialog.annotationImport.format.tabDelimited")
+                    : formatInfo.delimiter.equals(",") ? I18n.t("dialog.annotationImport.format.csv")
+                    : I18n.t("dialog.annotationImport.format.otherDelimited"))).append("\n");
+            preview.append(I18n.t("dialog.annotationImport.preview.columns", "count", formatInfo.columnCount)).append("\n");
+            preview.append(I18n.t("dialog.annotationImport.preview.sampleRows", "count", formatInfo.dataRows)).append("\n\n");
             preview.append(formatInfo.preview);
             
             previewArea.setText(preview.toString());
             
             // Update validation status
             AnnotationType selectedType = getSelectedAnnotationType();
-            validationLabel.setText("✓ Valid " + selectedType.getShortName() + " format");
+            validationLabel.setText(I18n.t("dialog.annotationImport.status.validFormat", "type", selectedType.getShortName()));
             validationLabel.setForeground(new Color(0, 128, 0));
             
             if (selectedType == AnnotationType.GO && goOboResolution != null && goOboResolution.exists()) {
-                statusLabel.setText("Ready to import " + formatInfo.dataRows + " GO annotations using "
-                    + goOboResolution.getSourceType().name().toLowerCase());
+                statusLabel.setText(I18n.t("dialog.annotationImport.status.readyGo", "count", formatInfo.dataRows,
+                    "source", goOboResolution.getSourceType().name().toLowerCase()));
             } else if (selectedType == AnnotationType.KEGG && keggBackendResolution != null && keggBackendResolution.exists()) {
-                statusLabel.setText("Ready to import " + formatInfo.dataRows + " KEGG annotations using "
-                    + keggBackendResolution.getBackendMode().name().toLowerCase());
+                statusLabel.setText(I18n.t("dialog.annotationImport.status.readyKegg", "count", formatInfo.dataRows,
+                    "source", keggBackendResolution.getBackendMode().name().toLowerCase()));
             } else {
-                statusLabel.setText("Ready to import " + formatInfo.dataRows + " " + selectedType.getShortName() + " annotations");
+                statusLabel.setText(I18n.t("dialog.annotationImport.status.readyGeneric", "count", formatInfo.dataRows,
+                    "type", selectedType.getShortName()));
             }
             importButton.setEnabled(true);
             
         } catch (Exception e) {
-            previewArea.setText("Error reading file: " + e.getMessage());
-            validationLabel.setText("Read error");
+            previewArea.setText(I18n.t("dialog.annotationImport.preview.readError", "error", e.getMessage()));
+            validationLabel.setText(I18n.t("dialog.annotationImport.status.readError"));
             validationLabel.setForeground(Color.RED);
             importButton.setEnabled(false);
             logger.warning("Error analyzing annotation file: " + e.getMessage());
@@ -838,14 +837,15 @@ public class AnnotationImportDialog extends JDialog {
         String annotationFilePath = annotationFileField.getText().trim();
         if (annotationFilePath.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                "Please select an annotation file first.", "No File Selected", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.annotationImport.message.noFileSelected"), I18n.t("dialog.annotationImport.dialogTitle.noFileSelected"), JOptionPane.WARNING_MESSAGE);
             return;
         }
         
         File annotationFile = new File(annotationFilePath);
         if (!annotationFile.exists()) {
             JOptionPane.showMessageDialog(this,
-                "Annotation file not found: " + annotationFilePath, "File Not Found", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.annotationImport.message.annotationFileNotFound", "path", annotationFilePath),
+                I18n.t("dialog.annotationImport.dialogTitle.fileNotFound"), JOptionPane.ERROR_MESSAGE);
             return;
         }
         
@@ -858,8 +858,8 @@ public class AnnotationImportDialog extends JDialog {
             refreshGoOboResolution();
             if (goOboResolution == null || !goOboResolution.exists()) {
                 JOptionPane.showMessageDialog(this,
-                    "GO import requires a usable go-basic.obo resource.\nChoose a local file or download the latest OBO.",
-                    "GO OBO Resource Required", JOptionPane.WARNING_MESSAGE);
+                    I18n.t("dialog.annotationImport.message.oboRequired"),
+                    I18n.t("dialog.annotationImport.dialogTitle.oboRequired"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
             resolvedGoOboFile = goOboResolution.getResolvedFile();
@@ -870,8 +870,8 @@ public class AnnotationImportDialog extends JDialog {
             refreshKeggBackendResolution();
             if (keggBackendResolution == null || !keggBackendResolution.exists()) {
                 JOptionPane.showMessageDialog(this,
-                    "KEGG import requires a usable backend.\nDownload the selected preset backend or choose a custom backend file.",
-                    "KEGG Backend Required", JOptionPane.WARNING_MESSAGE);
+                    I18n.t("dialog.annotationImport.message.keggBackendRequired"),
+                    I18n.t("dialog.annotationImport.dialogTitle.keggBackendRequired"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
             resolvedKeggBackendFile = keggBackendResolution.getResolvedFile();
@@ -894,13 +894,13 @@ public class AnnotationImportDialog extends JDialog {
             protected Boolean doInBackground() throws Exception {
                 final AnnotationType selectedType = selectedTypeForImport;
                 
-                publish("Setting up annotation data...");
+                publish(I18n.t("dialog.annotationImport.log.settingUp"));
                 
                 // Optional files are handled during import process
                 // GO OBO and KEGG reference files are used for term descriptions
                 // but the current implementation loads them directly during annotation import
                 
-                publish("Loading annotations from file...");
+                publish(I18n.t("dialog.annotationImport.log.loadingAnnotations"));
                 
                 // Import annotations based on type with delimiter detection
                 boolean success = false;
@@ -919,7 +919,7 @@ public class AnnotationImportDialog extends JDialog {
                 }
                 
                 if (success) {
-                    publish("Processing transcript-to-gene mapping...");
+                    publish(I18n.t("dialog.annotationImport.log.processingMapping"));
                     
                     // Check if we need to convert transcript IDs to gene IDs
                     int originalGeneCount = annotationData.getAnnotatedGenes();
@@ -927,7 +927,7 @@ public class AnnotationImportDialog extends JDialog {
                         // Try to find GFF3 file for mapping
                         File gffFile = targetSpecies.getAnnotationFile();
                         if (gffFile != null) {
-                            publish("Converting transcript IDs to gene IDs...");
+                            publish(I18n.t("dialog.annotationImport.log.convertingIds"));
                             boolean converted = annotationData.convertTranscriptToGeneAnnotations(gffFile);
                             if (converted) {
                                 System.out.println("DEBUG: Converted transcript IDs to gene IDs");
@@ -938,25 +938,25 @@ public class AnnotationImportDialog extends JDialog {
                     
                     // Enhance GO annotations with OBO term information if available
                     if (selectedType == AnnotationType.GO && goOboFileForImport != null && goOboFileForImport.exists()) {
-                        publish("Enhancing GO annotations with OBO term information...");
+                        publish(I18n.t("dialog.annotationImport.log.enhancingGo"));
                         boolean enhanced = annotationData.enhanceGOAnnotationsWithOBO(goOboFileForImport);
                         if (enhanced) {
                             System.out.println("DEBUG: Enhanced GO annotations with term names and descriptions");
                         }
 
-                        publish("Caching GO OBO file for this species...");
+                        publish(I18n.t("dialog.annotationImport.log.cachingObo"));
                         GoOboManager.cacheOboForSpecies(targetSpecies, goOboFileForImport, true);
                     }
                     
                     // Enhance KEGG annotations with background information if available
                     if (selectedType == AnnotationType.KEGG && keggBackendFileForImport != null && keggBackendFileForImport.exists()) {
-                        publish("Enhancing KEGG annotations with background information...");
+                        publish(I18n.t("dialog.annotationImport.log.enhancingKegg"));
                         boolean enhanced = annotationData.enhanceKEGGAnnotationsWithBackground(keggBackendFileForImport);
                         if (enhanced) {
                             System.out.println("DEBUG: Enhanced KEGG annotations with pathway and hierarchy information");
                         }
 
-                        publish("Caching KEGG backend for this species...");
+                        publish(I18n.t("dialog.annotationImport.log.cachingKegg"));
                         if (keggPresetForImport) {
                             KeggBackendManager.cachePresetForSpecies(targetSpecies, keggBackendTypeForImport, keggBackendFileForImport);
                         } else {
@@ -964,7 +964,7 @@ public class AnnotationImportDialog extends JDialog {
                         }
                     }
                     
-                    publish("Saving annotation data...");
+                    publish(I18n.t("dialog.annotationImport.log.savingAnnotations"));
                     // Set the updated annotation data to species first
                     targetSpecies.setFunctionalAnnotations(annotationData);
                     
@@ -997,25 +997,26 @@ public class AnnotationImportDialog extends JDialog {
 
                         if (importSuccessful) {
                             AnnotationType selectedType = selectedTypeForImport;
+                            importedType = selectedType;
                             int annotationCount = annotationData.getAnnotationCounts().get(selectedType);
 
                             JOptionPane.showMessageDialog(AnnotationImportDialog.this,
-                                "Successfully imported " + annotationCount + " " +
-                                selectedType.getShortName() + " annotations!",
-                                "Import Complete", JOptionPane.INFORMATION_MESSAGE);
+                                I18n.t("dialog.annotationImport.message.importSuccess", "count", annotationCount,
+                                    "type", selectedType.getShortName()),
+                                I18n.t("dialog.annotationImport.dialogTitle.importComplete"), JOptionPane.INFORMATION_MESSAGE);
                             dispose();
                         } else {
                             JOptionPane.showMessageDialog(AnnotationImportDialog.this,
-                                "Failed to import annotations. Please check the file format and try again.",
-                                "Import Failed", JOptionPane.ERROR_MESSAGE);
+                                I18n.t("dialog.annotationImport.message.importFailed"),
+                                I18n.t("dialog.annotationImport.dialogTitle.importFailed"), JOptionPane.ERROR_MESSAGE);
                         }
 
                     } catch (Exception e) {
                         Throwable cause = e.getCause() == null ? e : e.getCause();
                         logger.log(java.util.logging.Level.WARNING, "Import error", cause);
                         JOptionPane.showMessageDialog(AnnotationImportDialog.this,
-                            "Import error: " + cause.getMessage(),
-                            "Import Error", JOptionPane.ERROR_MESSAGE);
+                            I18n.t("dialog.annotationImport.message.importError", "error", cause.getMessage()),
+                            I18n.t("dialog.annotationImport.dialogTitle.importError"), JOptionPane.ERROR_MESSAGE);
                     }
                 } finally {
                     progressBar.setVisible(false);
@@ -1071,8 +1072,8 @@ public class AnnotationImportDialog extends JDialog {
         info.preview = preview.toString();
         info.delimiter = delimiter == null ? "\t" : delimiter;
         info.isValid = info.columnCount >= 2 && info.dataRows > 0;
-        if (!info.isValid) info.errorMessage = info.dataRows == 0 ? "No data rows found"
-            : "Minimum 2 columns required (Gene_ID, Annotation_ID)";
+        if (!info.isValid) info.errorMessage = info.dataRows == 0 ? I18n.t("dialog.annotationImport.message.noDataRows")
+            : I18n.t("dialog.annotationImport.message.minColumns");
         // This is a preview. The transactional importer validates every source row.
         return info;
     }
@@ -1083,7 +1084,7 @@ public class AnnotationImportDialog extends JDialog {
     private boolean loadGOAnnotationsWithDelimiter(GeneAnnotationData data, File file, String delimiter) throws Exception {
         FileFormatInfo formatInfo = analyzeFileFormat(file, delimiter);
         if (!formatInfo.isValid) {
-            throw new Exception("Invalid file format: " + formatInfo.errorMessage);
+            throw new Exception(I18n.t("dialog.annotationImport.message.invalidFormat", "error", formatInfo.errorMessage));
         }
         
         try (java.io.BufferedReader reader = GeneAnnotationData.openAnnotationReader(file)) {
@@ -1128,7 +1129,7 @@ public class AnnotationImportDialog extends JDialog {
     private boolean loadKEGGAnnotationsWithDelimiter(GeneAnnotationData data, File file, String delimiter) throws Exception {
         FileFormatInfo formatInfo = analyzeFileFormat(file, delimiter);
         if (!formatInfo.isValid) {
-            throw new Exception("Invalid file format: " + formatInfo.errorMessage);
+            throw new Exception(I18n.t("dialog.annotationImport.message.invalidFormat", "error", formatInfo.errorMessage));
         }
         
         try (java.io.BufferedReader reader = GeneAnnotationData.openAnnotationReader(file)) {
@@ -1171,7 +1172,7 @@ public class AnnotationImportDialog extends JDialog {
                                                         String selectedDelimiter) throws Exception {
         FileFormatInfo formatInfo = analyzeFileFormat(file, selectedDelimiter);
         if (!formatInfo.isValid) {
-            throw new java.io.IOException("Invalid file format: " + file + ": " + formatInfo.errorMessage);
+            throw new java.io.IOException(I18n.t("dialog.annotationImport.message.invalidFormat", "error", formatInfo.errorMessage));
         }
         // The model validates the entire input before replacing CUSTOM data.
         // A rejected file leaves the previous annotation set intact.
@@ -1225,7 +1226,7 @@ public class AnnotationImportDialog extends JDialog {
                             if (validateDroppedFile(droppedFile, fieldType)) {
                                 if ("obo".equals(fieldType)) {
                                     if (!GoOboManager.validateOboFile(droppedFile)) {
-                                        statusLabel.setText("Dropped OBO file is not readable");
+                                        statusLabel.setText(I18n.t("dialog.annotationImport.status.droppedOboUnreadable"));
                                         evt.dropComplete(false);
                                         return;
                                     }
@@ -1235,7 +1236,7 @@ public class AnnotationImportDialog extends JDialog {
                                     validateAndPreview();
                                 } else if ("kegg".equals(fieldType)) {
                                     if (!KeggBackendManager.validateBackendFile(droppedFile)) {
-                                        statusLabel.setText("Dropped KEGG backend file is not readable");
+                                        statusLabel.setText(I18n.t("dialog.annotationImport.status.droppedKeggUnreadable"));
                                         evt.dropComplete(false);
                                         return;
                                     }
@@ -1255,9 +1256,9 @@ public class AnnotationImportDialog extends JDialog {
                                 }
                                 
                                 // Update status
-                                statusLabel.setText("File dropped: " + droppedFile.getName());
+                                statusLabel.setText(I18n.t("dialog.annotationImport.status.fileDropped", "file", droppedFile.getName()));
                             } else {
-                                statusLabel.setText("Invalid file type for " + fieldType + " field");
+                                statusLabel.setText(I18n.t("dialog.annotationImport.status.invalidFileType", "type", fieldType));
                                 textField.setBackground(new Color(255, 220, 220)); // Light red
                                 
                                 // Reset background after 2 seconds
@@ -1333,6 +1334,14 @@ public class AnnotationImportDialog extends JDialog {
      */
     public boolean isImportSuccessful() {
         return importSuccessful;
+    }
+
+    /**
+     * Annotation type written by the last successful import, or null when nothing was imported.
+     * The caller uses it after the dialog closes to open the annotation browser on that type.
+     */
+    public AnnotationType getImportedType() {
+        return importedType;
     }
     
     /**

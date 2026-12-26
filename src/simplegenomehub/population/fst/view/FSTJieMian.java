@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import simplegenomehub.genomebrowser.GenomeBrowserPanel;
 import simplegenomehub.genomebrowser.GenomeBrowserDock;
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.population.fst.chart.FSTWindow;
 import simplegenomehub.population.fst.chart.FSTTrackChartPanel;
 import simplegenomehub.population.fst.chart.model.TrackBoardModel;
@@ -196,6 +197,7 @@ public class FSTJieMian extends JFrame {
                      simplegenomehub.population.fst.FstRunContext context) {
         this.runContext = context;
         this.sortChromosomesByNumber = context == null || context.isSortChromosomesByNumber();
+        FSTTrackChartPanel.setSortChromosomesByNumber(this.sortChromosomesByNumber);
         if (context != null) {
             simplegenomehub.runtime.HubSession.attach(this, context.getSession());
             simplegenomehub.gui.SimpleGenomeHubFontManager.registerOwnedWindowTree(this, context.getSession());
@@ -247,13 +249,14 @@ public class FSTJieMian extends JFrame {
             genomeBrowserDock = null;
         }
         if (genomeFile != null && genomeFile.isFile()) {
-            genomeBrowserDock = new GenomeBrowserDock(this, genomeFile, annotationFile, "Genome Browser",
+            genomeBrowserDock = new GenomeBrowserDock(this, genomeFile, annotationFile,
+                I18n.t("dialog.fstViewer.title.genomeBrowser"),
                 runContext == null ? null : runContext.getSpecies(), null);
             genomeBrowser = genomeBrowserDock.getBrowser();
             genomeBrowser.setOnViewChanged(this::updatePositionLine);
             genomeBrowserHolder.add(genomeBrowserDock, BorderLayout.CENTER);
         } else {
-            JLabel missing = new JLabel("No genome FASTA file is available for this result.", SwingConstants.CENTER);
+            JLabel missing = new JLabel(I18n.t("dialog.fstViewer.label.noGenomeFile"), SwingConstants.CENTER);
             missing.setForeground(new Color(120, 128, 140));
             genomeBrowserHolder.add(missing, BorderLayout.CENTER);
         }
@@ -262,7 +265,7 @@ public class FSTJieMian extends JFrame {
     }
     
     private void initializeUI() {
-        setTitle("FST Visualization");
+        setTitle(I18n.t("dialog.fstViewer.windowTitle"));
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout());
         
@@ -396,7 +399,7 @@ public class FSTJieMian extends JFrame {
         try {
             List<FSTWindow> piWindows = sortedForThisView(PIReader.readAndCalculateWindows(piFilename));
             if (piWindows.isEmpty()) {
-                showErrorDialog("The PI file is empty or malformed.");
+                showErrorDialog(I18n.t("dialog.fstViewer.message.piEmpty"));
                 return;
             }
             
@@ -410,7 +413,7 @@ public class FSTJieMian extends JFrame {
                                      topPercent, firstColor, secondColor, topColor, piColor);
             
         } catch (IOException e) {
-            showErrorDialog("Error reading the PI file: " + e.getMessage());
+            showErrorDialog(I18n.t("dialog.fstViewer.message.piReadError", "error", e.getMessage()));
         }
     }
     
@@ -436,7 +439,7 @@ public class FSTJieMian extends JFrame {
                                          topPercent, firstColor, secondColor, topColor, piColor);
             }
         } catch (IOException e) {
-            showErrorDialog("Error reading the PI file: " + e.getMessage());
+            showErrorDialog(I18n.t("dialog.fstViewer.message.piReadError", "error", e.getMessage()));
         }
     }
     
@@ -449,7 +452,7 @@ public class FSTJieMian extends JFrame {
         try {
             List<FSTWindow> tajimaDWindows = sortedForThisView(TajimaDReader.readAndCalculateWindows(tajimaDFilename));
             if (tajimaDWindows.isEmpty()) {
-                showErrorDialog("The Tajima's D file is empty or malformed.");
+                showErrorDialog(I18n.t("dialog.fstViewer.message.tajimaDEmpty"));
                 return;
             }
             
@@ -464,7 +467,7 @@ public class FSTJieMian extends JFrame {
                                           topPercent, firstColor, secondColor, topColor, piColor);
             
         } catch (IOException e) {
-            showErrorDialog("Error reading the Tajima's D file: " + e.getMessage());
+            showErrorDialog(I18n.t("dialog.fstViewer.message.tajimaDReadError", "error", e.getMessage()));
         }
     }
     
@@ -491,7 +494,7 @@ public class FSTJieMian extends JFrame {
                                               topPercent, firstColor, secondColor, topColor, piColor);
             }
         } catch (IOException e) {
-            showErrorDialog("Error reading the Tajima's D file: " + e.getMessage());
+            showErrorDialog(I18n.t("dialog.fstViewer.message.tajimaDReadError", "error", e.getMessage()));
         }
     }
     
@@ -553,7 +556,7 @@ public class FSTJieMian extends JFrame {
                 threshold = fileThreshold;
                 return true;
             } catch (IOException e) {
-                showErrorDialog("Error reading the FST file: " + e.getMessage());
+                showErrorDialog(I18n.t("dialog.fstViewer.message.fstReadError", "error", e.getMessage()));
                 return false;
             }
         } else if (filenames != null && !filenames.isEmpty()) {
@@ -570,7 +573,7 @@ public class FSTJieMian extends JFrame {
                 }
                 return true;
             } catch (IOException e) {
-                showErrorDialog("Error reading the FST file: " + e.getMessage());
+                showErrorDialog(I18n.t("dialog.fstViewer.message.fstReadError", "error", e.getMessage()));
                 return false;
             }
         }
@@ -587,7 +590,7 @@ public class FSTJieMian extends JFrame {
                 }
                 return !multiplePIWindows.isEmpty();
             } catch (IOException e) {
-                showErrorDialog("Error reading the PI file: " + e.getMessage());
+                showErrorDialog(I18n.t("dialog.fstViewer.message.piReadError", "error", e.getMessage()));
                 return false;
             }
         } else if (piFilename != null && !piFilename.isEmpty()) {
@@ -599,7 +602,7 @@ public class FSTJieMian extends JFrame {
                     return true;
                 }
             } catch (IOException e) {
-                showErrorDialog("Error reading the PI file: " + e.getMessage());
+                showErrorDialog(I18n.t("dialog.fstViewer.message.piReadError", "error", e.getMessage()));
             }
         }
         return false;
@@ -615,7 +618,7 @@ public class FSTJieMian extends JFrame {
                 }
                 return !multipleTajimaDWindows.isEmpty();
             } catch (IOException e) {
-                showErrorDialog("Error reading the Tajima's D file: " + e.getMessage());
+                showErrorDialog(I18n.t("dialog.fstViewer.message.tajimaDReadError", "error", e.getMessage()));
                 return false;
             }
         } else if (tajimaDFilename != null && !tajimaDFilename.isEmpty()) {
@@ -627,7 +630,7 @@ public class FSTJieMian extends JFrame {
                     return true;
                 }
             } catch (IOException e) {
-                showErrorDialog("Error reading the Tajima's D file: " + e.getMessage());
+                showErrorDialog(I18n.t("dialog.fstViewer.message.tajimaDReadError", "error", e.getMessage()));
             }
         }
         return false;
@@ -643,7 +646,7 @@ public class FSTJieMian extends JFrame {
                 }
                 return !multipleLogisticWindows.isEmpty();
             } catch (IOException e) {
-                showErrorDialog("Error reading the Logistic file: " + e.getMessage());
+                showErrorDialog(I18n.t("dialog.fstViewer.message.logisticReadError", "error", e.getMessage()));
                 return false;
             }
         } else if (logisticFilename != null && !logisticFilename.isEmpty()) {
@@ -655,7 +658,7 @@ public class FSTJieMian extends JFrame {
                     return true;
                 }
             } catch (IOException e) {
-                showErrorDialog("Error reading the Logistic file: " + e.getMessage());
+                showErrorDialog(I18n.t("dialog.fstViewer.message.logisticReadError", "error", e.getMessage()));
             }
         }
         return false;
@@ -674,7 +677,8 @@ public class FSTJieMian extends JFrame {
     
     // 显示错误对话框
     private void showErrorDialog(String message) {
-        JOptionPane.showMessageDialog(this, message, "File error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(this, message, I18n.t("dialog.fstViewer.title.fileError"),
+            JOptionPane.ERROR_MESSAGE);
     }
     
     //加载多个FST文件
@@ -700,7 +704,7 @@ public class FSTJieMian extends JFrame {
                                              filenames, multiplePIWindows, piFilename, piFilenames,
                                              topPercent, firstColor, secondColor, topColor, piColor);
         } catch (IOException e) {
-            showErrorDialog("Error reading the FST file: " + e.getMessage());
+            showErrorDialog(I18n.t("dialog.fstViewer.message.fstReadError", "error", e.getMessage()));
         }
     }
     
@@ -805,7 +809,7 @@ public class FSTJieMian extends JFrame {
 
             updateChart();
         } catch (IOException e) {
-            showErrorDialog("Error reading the FST file: " + e.getMessage());
+            showErrorDialog(I18n.t("dialog.fstViewer.message.fstReadError", "error", e.getMessage()));
         }
     }
 
@@ -815,6 +819,7 @@ public class FSTJieMian extends JFrame {
      */
     private void sortChromosomesAndRefresh() {
         sortChromosomesByNumber = true;
+        FSTTrackChartPanel.setSortChromosomesByNumber(true);
         refreshFromSource();
     }
 
@@ -852,7 +857,8 @@ public class FSTJieMian extends JFrame {
         if (!matcher.find()) {
             return;
         }
-        String text = "Window Size: " + matcher.group(1) + "\nWindow Step: " + matcher.group(2);
+        String text = I18n.t("dialog.fstViewer.label.runWindowStep",
+            "window", matcher.group(1), "step", matcher.group(2));
         FSTTrackChartPanel panel = getCurrentChartPanel();
         if (panel != null) {
             panel.setRunWindowStep(text);
@@ -896,7 +902,7 @@ public class FSTJieMian extends JFrame {
             // 重新读取并重绘
             loadAllFiles();
         } catch (Exception e) {
-            showErrorDialog("Refresh failed: " + e.getMessage());
+            showErrorDialog(I18n.t("dialog.fstViewer.message.refreshFailed", "error", e.getMessage()));
         }
     }
 
@@ -907,18 +913,18 @@ public class FSTJieMian extends JFrame {
         final FSTTrackChartPanel chartPanel = getCurrentChartPanel();
         if (chartPanel == null || chartPanel.getBoardModel().getTracks().isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                "There is nothing to export right now.",
-                "Export failed", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.fstViewer.message.nothingToExport"),
+                I18n.t("dialog.fstViewer.title.exportFailed"), JOptionPane.WARNING_MESSAGE);
             return;
         }
 
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Export visualization");
+        chooser.setDialogTitle(I18n.t("dialog.fstViewer.title.exportChooser"));
         chooser.setAcceptAllFileFilterUsed(true);
         final String[] formats = {"PNG (*.png)", "SVG (*.svg)", "PDF (*.pdf)"};
         final JComboBox<String> formatBox = new JComboBox<>(formats);
         JPanel accessory = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        accessory.add(new JLabel("Format:"));
+        accessory.add(new JLabel(I18n.t("dialog.fstViewer.label.format")));
         accessory.add(formatBox);
         chooser.setAccessory(accessory);
         chooser.setSelectedFile(new File("visualization.png"));
@@ -946,8 +952,8 @@ public class FSTJieMian extends JFrame {
 
         if (file.exists()) {
             int choice = JOptionPane.showConfirmDialog(this,
-                "The file already exists. Overwrite?\n" + file.getAbsolutePath(),
-                "Confirm overwrite", JOptionPane.YES_NO_OPTION);
+                I18n.t("dialog.fstViewer.message.overwriteConfirm", "path", file.getAbsolutePath()),
+                I18n.t("dialog.fstViewer.title.confirmOverwrite"), JOptionPane.YES_NO_OPTION);
             if (choice != JOptionPane.YES_OPTION) {
                 return;
             }
@@ -975,8 +981,9 @@ public class FSTJieMian extends JFrame {
                 if (viewerClosed || !isDisplayable()) return;
                 try {
                     get();
-                    JOptionPane.showMessageDialog(FSTJieMian.this, "Export finished:\n" + target.getAbsolutePath(),
-                        "Export complete", JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(FSTJieMian.this,
+                        I18n.t("dialog.fstViewer.message.exportFinished", "path", target.getAbsolutePath()),
+                        I18n.t("dialog.fstViewer.title.exportComplete"), JOptionPane.INFORMATION_MESSAGE);
                 } catch (Exception failure) { showExportFailure(failure.getCause() != null ? failure.getCause() : failure); }
             }
         };
@@ -987,7 +994,9 @@ public class FSTJieMian extends JFrame {
 
     private void showExportFailure(Throwable failure) {
         if (viewerClosed || (runContext != null && !runContext.isCurrent())) return;
-        JOptionPane.showMessageDialog(this, "Export failed: " + failure.getMessage(), "Export failed", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(this,
+            I18n.t("dialog.fstViewer.message.exportFailed", "error", failure.getMessage()),
+            I18n.t("dialog.fstViewer.title.exportFailed"), JOptionPane.ERROR_MESSAGE);
     }
 
     /** 导出目标：当前图表区域（轨道可视化面板）；取不到时退回分隔面板上半部分的视图 */

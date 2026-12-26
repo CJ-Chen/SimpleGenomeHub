@@ -1,5 +1,7 @@
 package simplegenomehub.genomebrowser;
 
+import simplegenomehub.i18n.I18n;
+
 import java.awt.BorderLayout;
 import simplegenomehub.runtime.HubSession;
 import java.awt.Color;
@@ -55,7 +57,8 @@ public final class GenomeBrowserDock extends JPanel {
             ? HubSession.forDataPath(species == null ? fastaFile : species.getSpeciesDir())
             : HubSession.forComponent(owner);
         HubSession.attach(this, session);
-        this.title = title == null || title.trim().isEmpty() ? "Genome Browser" : title.trim();
+        this.title = title == null || title.trim().isEmpty()
+            ? I18n.t("browser.title") : title.trim();
         this.browser = new GenomeBrowserPanel(fastaFile, gffFile, species, speciesManager, session);
         buildDockedUi();
     }
@@ -101,7 +104,7 @@ public final class GenomeBrowserDock extends JPanel {
         floatingFrame.setLocationRelativeTo(owner);
         floatingFrame.setVisible(true);
         if (dockButton != null) {
-            dockButton.setText("Dock");
+            dockButton.setText(I18n.t("browser.dock.dock"));
         }
     }
 
@@ -120,7 +123,7 @@ public final class GenomeBrowserDock extends JPanel {
         browserHolder.revalidate();
         browserHolder.repaint();
         if (dockButton != null) {
-            dockButton.setText("Pop out");
+            dockButton.setText(I18n.t("browser.dock.popOut"));
         }
     }
 
@@ -152,7 +155,8 @@ public final class GenomeBrowserDock extends JPanel {
         JLabel titleLabel = new JLabel(this.title);
         titleLabel.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         header.add(titleLabel, BorderLayout.CENTER);
-        JButton floatButton = new JButton(floating ? "Dock" : "Pop out");
+        JButton floatButton = new JButton(floating
+            ? I18n.t("browser.dock.dock") : I18n.t("browser.dock.popOut"));
         if (!floating) {
             dockButton = floatButton;
         }

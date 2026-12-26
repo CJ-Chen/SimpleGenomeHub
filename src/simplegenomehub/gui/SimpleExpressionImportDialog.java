@@ -5,6 +5,8 @@ package simplegenomehub.gui;
 
 import simplegenomehub.runtime.HubWorker;
 
+import simplegenomehub.util.SpeciesDataEvents;
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.*;
 import simplegenomehub.model.ExpressionMatrix.DataType;
 import simplegenomehub.util.identification.SpeciesSequenceIndex;
@@ -65,7 +67,7 @@ public class SimpleExpressionImportDialog extends JDialog {
      * Constructor
      */
     public SimpleExpressionImportDialog(Window parent, SpeciesInfo species) {
-        super(parent, "Import Expression Data", ModalityType.MODELESS);
+        super(parent, I18n.t("dialog.expressionImport.title"), ModalityType.MODELESS);
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forComponent(parent));
         this.targetSpecies = species;
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forDataPath(species.getSpeciesDir()));
@@ -86,7 +88,7 @@ public class SimpleExpressionImportDialog extends JDialog {
     private void initializeComponents() {
         // File selection
         filePathField = new JTextField(18);
-        browseButton = new JButton("Browse...");
+        browseButton = new JButton(I18n.t("common.browse"));
         dataTypeCombo = new JComboBox<>(DataType.values());
         dataTypeCombo.setSelectedItem(DataType.TPM); // Default to TPM
         SimpleGenomeHubUi.setComboBoxDisplayWidth(dataTypeCombo, 220);
@@ -97,7 +99,7 @@ public class SimpleExpressionImportDialog extends JDialog {
         previewArea.setBackground(new Color(248, 248, 248));
         
         fileInfoLabel = new JLabel();
-        setFileInfoMessage("No file selected");
+        setFileInfoMessage(I18n.t("dialog.expressionImport.fileInfo.noFileSelected"));
         
         // Simplified metadata
         experimentNameField = new JTextField(18);
@@ -123,8 +125,8 @@ public class SimpleExpressionImportDialog extends JDialog {
         summaryArea.setVisible(false);
         
         // Action buttons
-        importButton = new JButton("Import");
-        cancelButton = new JButton("Cancel");
+        importButton = new JButton(I18n.t("common.import"));
+        cancelButton = new JButton(I18n.t("common.cancel"));
         importButton.setEnabled(false);
     }
     
@@ -170,7 +172,7 @@ public class SimpleExpressionImportDialog extends JDialog {
      */
     private JPanel createFileSelectionPanel() {
         JPanel panel = new JPanel();
-        panel.setBorder(new TitledBorder("Expression Matrix File"));
+        panel.setBorder(new TitledBorder(I18n.t("dialog.expressionImport.section.matrixFile")));
         panel.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(5, 5, 5, 5);
@@ -178,7 +180,7 @@ public class SimpleExpressionImportDialog extends JDialog {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         
         gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2; gbc.weightx = 1.0;
-        panel.add(new JLabel("File"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.expressionImport.label.file")), gbc);
         
         gbc.gridy = 1; gbc.gridwidth = 1;
         panel.add(filePathField, gbc);
@@ -188,7 +190,7 @@ public class SimpleExpressionImportDialog extends JDialog {
         
         gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2; gbc.weightx = 1.0;
         gbc.fill = GridBagConstraints.HORIZONTAL; gbc.anchor = GridBagConstraints.WEST;
-        panel.add(new JLabel("Data Type"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.expressionImport.label.dataType")), gbc);
         
         gbc.gridy = 3;
         panel.add(dataTypeCombo, gbc);
@@ -204,7 +206,7 @@ public class SimpleExpressionImportDialog extends JDialog {
      */
     private JPanel createPreviewPanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(new TitledBorder("File Preview"));
+        panel.setBorder(new TitledBorder(I18n.t("dialog.expressionImport.section.preview")));
         
         JScrollPane scrollPane = new JScrollPane(previewArea);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -219,7 +221,7 @@ public class SimpleExpressionImportDialog extends JDialog {
      */
     private JPanel createMetadataPanel() {
         JPanel panel = new JPanel();
-        panel.setBorder(new TitledBorder("Experiment Information"));
+        panel.setBorder(new TitledBorder(I18n.t("dialog.expressionImport.section.experimentInfo")));
         panel.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(5, 5, 5, 5);
@@ -227,13 +229,13 @@ public class SimpleExpressionImportDialog extends JDialog {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         
         gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 1.0;
-        panel.add(new JLabel("Experiment Name"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.expressionImport.label.experimentName")), gbc);
         
         gbc.gridy = 1;
         panel.add(experimentNameField, gbc);
         
         gbc.gridy = 2; gbc.weighty = 0; gbc.fill = GridBagConstraints.NONE; gbc.anchor = GridBagConstraints.WEST;
-        panel.add(new JLabel("Notes"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.expressionImport.label.notes")), gbc);
         
         gbc.gridy = 3; gbc.fill = GridBagConstraints.BOTH; gbc.weighty = 1.0;
         panel.add(new JScrollPane(notesArea), gbc);
@@ -279,7 +281,7 @@ public class SimpleExpressionImportDialog extends JDialog {
     private void browseForFile() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setFileFilter(new FileNameExtensionFilter(
-            "Expression Matrix Files", "tsv", "csv", "txt", "tab"));
+            I18n.t("dialog.expressionImport.filter.expressionMatrix"), "tsv", "csv", "txt", "tab"));
         
         if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File selectedFile = fileChooser.getSelectedFile();
@@ -301,7 +303,7 @@ public class SimpleExpressionImportDialog extends JDialog {
         if (!file.exists()) {
             previewMatrix = null;
             previewIdCompatibility = null;
-            setFileInfoMessage("File not found");
+            setFileInfoMessage(I18n.t("dialog.expressionImport.fileInfo.fileNotFound"));
             previewArea.setText("");
             importButton.setEnabled(false);
             return;
@@ -320,11 +322,17 @@ public class SimpleExpressionImportDialog extends JDialog {
                 previewIdCompatibility = validateExpressionIdsAgainstSpecies(previewMatrix);
 
                 // Update file info
-                String formatInfo = delimiter.equals("\t") ? "Tab-delimited" : "Comma-separated";
-                setFileInfoMessage(String.format("%s\n%s\n%.2f MB, %d genes, %d samples\nID matches: %d/%d",
-                    formatInfo, file.getName(), file.length() / 1024.0 / 1024.0,
-                    previewMatrix.getGeneCount(), previewMatrix.getSampleCount(),
-                    previewIdCompatibility.matchedCount, previewMatrix.getGeneCount()));
+                String formatInfo = delimiter.equals("\t")
+                    ? I18n.t("dialog.expressionImport.fileInfo.tabDelimited")
+                    : I18n.t("dialog.expressionImport.fileInfo.commaSeparated");
+                setFileInfoMessage(I18n.t("dialog.expressionImport.fileInfo.summaryWithIdMatch",
+                    "format", formatInfo,
+                    "file", file.getName(),
+                    "size", String.format("%.2f", file.length() / 1024.0 / 1024.0),
+                    "genes", previewMatrix.getGeneCount(),
+                    "samples", previewMatrix.getSampleCount(),
+                    "matched", previewIdCompatibility.matchedCount,
+                    "total", previewMatrix.getGeneCount()));
                 
                 // Show preview
                 showPreview();
@@ -334,25 +342,26 @@ public class SimpleExpressionImportDialog extends JDialog {
 
                 if (previewIdCompatibility.matchedCount == 0) {
                     JOptionPane.showMessageDialog(this,
-                        "No IDs in the expression file match the current genome.\nImport has been disabled.",
-                        "No Matching IDs", JOptionPane.ERROR_MESSAGE);
+                        I18n.t("dialog.expressionImport.message.noMatchingIds"),
+                        I18n.t("dialog.expressionImport.dialogTitle.noMatchingIds"), JOptionPane.ERROR_MESSAGE);
                 } else if (previewIdCompatibility.hasUnmatchedIds()) {
                     JOptionPane.showMessageDialog(this,
                         buildUnmatchedIdWarningMessage(previewIdCompatibility),
-                        "Unmatched IDs Found", JOptionPane.WARNING_MESSAGE);
+                        I18n.t("dialog.expressionImport.dialogTitle.unmatchedIds"), JOptionPane.WARNING_MESSAGE);
                 }
                 
                 if (!previewMatrix.isValid()) {
                     List<String> errors = previewMatrix.getValidationErrors();
                     JOptionPane.showMessageDialog(this, 
-                        "File validation issues:\n" + String.join("\n", errors.subList(0, Math.min(5, errors.size()))),
-                        "Validation Warning", JOptionPane.WARNING_MESSAGE);
+                        I18n.t("dialog.expressionImport.message.validationIssues",
+                            "errors", String.join("\n", errors.subList(0, Math.min(5, errors.size())))),
+                        I18n.t("dialog.expressionImport.dialogTitle.validationWarning"), JOptionPane.WARNING_MESSAGE);
                 }
                 
             } else {
                 previewIdCompatibility = null;
-                setFileInfoMessage("Failed to load file.\nPlease check the file format.");
-                previewArea.setText("Error: Unable to parse file. Please ensure it's a tab-delimited or CSV file with headers.");
+                setFileInfoMessage(I18n.t("dialog.expressionImport.fileInfo.loadFailed"));
+                previewArea.setText(I18n.t("dialog.expressionImport.preview.parseError"));
                 importButton.setEnabled(false);
             }
             
@@ -360,8 +369,8 @@ public class SimpleExpressionImportDialog extends JDialog {
             previewMatrix = null;
             previewIdCompatibility = null;
             logger.warning("Error loading file preview: " + e.getMessage());
-            setFileInfoMessage("Error loading file");
-            previewArea.setText("Error: " + e.getMessage());
+            setFileInfoMessage(I18n.t("dialog.expressionImport.fileInfo.loadError"));
+            previewArea.setText(I18n.t("dialog.expressionImport.preview.error", "error", e.getMessage()));
             importButton.setEnabled(false);
         }
     }
@@ -398,12 +407,13 @@ public class SimpleExpressionImportDialog extends JDialog {
         String[] sampleNames = previewMatrix.getSampleNames();
         
         // Header
-        preview.append("Gene_ID");
+        preview.append(I18n.t("dialog.expressionImport.preview.geneId"));
         for (int i = 0; i < Math.min(6, sampleNames.length); i++) {
             preview.append("\t").append(sampleNames[i]);
         }
         if (sampleNames.length > 6) {
-            preview.append("\t... (").append(sampleNames.length - 6).append(" more)");
+            preview.append("\t").append(I18n.t("dialog.expressionImport.preview.moreSamples",
+                "count", sampleNames.length - 6));
         }
         preview.append("\n");
         
@@ -422,7 +432,8 @@ public class SimpleExpressionImportDialog extends JDialog {
         }
         
         if (geneIds.length > 15) {
-            preview.append("... (").append(geneIds.length - 15).append(" more genes)\n");
+            preview.append(I18n.t("dialog.expressionImport.preview.moreGenes",
+                "count", geneIds.length - 15));
         }
         
         previewArea.setText(preview.toString());
@@ -436,15 +447,17 @@ public class SimpleExpressionImportDialog extends JDialog {
             File file = new File(filePathField.getText().trim());
             if (file.exists()) {
                 String delimiter = detectDelimiter(file);
-                String formatInfo = delimiter.equals("\t") ? "Tab-delimited" : "Comma-separated";
+                String formatInfo = delimiter.equals("\t")
+                    ? I18n.t("dialog.expressionImport.fileInfo.tabDelimited")
+                    : I18n.t("dialog.expressionImport.fileInfo.commaSeparated");
                 DataType selectedType = (DataType) dataTypeCombo.getSelectedItem();
-                setFileInfoMessage(String.format("%s\n%s data\n%s\n%.2f MB, %d genes, %d samples",
-                    formatInfo,
-                    selectedType.getShortName(),
-                    file.getName(),
-                    file.length() / 1024.0 / 1024.0,
-                    previewMatrix.getGeneCount(),
-                    previewMatrix.getSampleCount()));
+                setFileInfoMessage(I18n.t("dialog.expressionImport.fileInfo.summary",
+                    "format", formatInfo,
+                    "type", selectedType.getShortName(),
+                    "file", file.getName(),
+                    "size", String.format("%.2f", file.length() / 1024.0 / 1024.0),
+                    "genes", previewMatrix.getGeneCount(),
+                    "samples", previewMatrix.getSampleCount()));
             }
         }
     }
@@ -455,23 +468,23 @@ public class SimpleExpressionImportDialog extends JDialog {
     private void performImport() {
         if (previewMatrix == null || !previewMatrix.isValid()) {
             JOptionPane.showMessageDialog(this, 
-                "Please select a valid expression matrix file first.",
-                "No Valid File", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.expressionImport.message.noValidFile"),
+                I18n.t("dialog.expressionImport.dialogTitle.noValidFile"), JOptionPane.WARNING_MESSAGE);
             return;
         }
 
         if (previewIdCompatibility != null && previewIdCompatibility.matchedCount == 0) {
             JOptionPane.showMessageDialog(this,
-                "No IDs in the expression file match the current genome.\nImport has been disabled.",
-                "No Matching IDs", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.expressionImport.message.noMatchingIds"),
+                I18n.t("dialog.expressionImport.dialogTitle.noMatchingIds"), JOptionPane.ERROR_MESSAGE);
             return;
         }
         
         String experimentName = experimentNameField.getText().trim();
         if (experimentName.isEmpty()) {
             JOptionPane.showMessageDialog(this, 
-                "Please provide an experiment name.",
-                "Missing Information", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.expressionImport.message.missingName"),
+                I18n.t("dialog.expressionImport.dialogTitle.missingInformation"), JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -492,7 +505,7 @@ public class SimpleExpressionImportDialog extends JDialog {
             @Override
             protected Boolean doInBackground() throws Exception {
                 importFailureMessage = null;
-                publish("Creating experiment...");
+                publish(I18n.t("dialog.expressionImport.status.creatingExperiment"));
                 setProgress(10);
                 
                 // Create simplified experiment
@@ -504,20 +517,20 @@ public class SimpleExpressionImportDialog extends JDialog {
                 setProgress(30);
                 
                 // Create final expression matrix
-                publish("Processing expression matrix...");
+                publish(I18n.t("dialog.expressionImport.status.processingMatrix"));
                 String finalMatrixId = experimentId + "_matrix";
                 DataType dataType = selectedDataType;
                 ExpressionMatrix finalMatrix = new ExpressionMatrix(finalMatrixId, experimentName, dataType);
                 
                 File sourceFile = selectedSourceFile;
                 if (!finalMatrix.loadFromFile(sourceFile)) {
-                    importFailureMessage = "Failed to import expression data. Please check the file format.";
+                    importFailureMessage = I18n.t("dialog.expressionImport.message.importFailed");
                     return false;
                 }
 
                 ExpressionIdCompatibilityResult finalCompatibility = validateExpressionIdsAgainstSpecies(finalMatrix);
                 if (finalCompatibility.matchedCount == 0) {
-                    importFailureMessage = "No IDs in the expression file match the current genome.\nImport was cancelled.";
+                    importFailureMessage = I18n.t("dialog.expressionImport.message.noMatchingIdsCancelled");
                     return false;
                 }
                 
@@ -528,7 +541,7 @@ public class SimpleExpressionImportDialog extends JDialog {
                 currentExperiment.addMatrix(finalMatrix);
                 
                 // Save to species directory
-                publish("Saving experiment data...");
+                publish(I18n.t("dialog.expressionImport.status.saving"));
                 File expressionDir = targetSpecies.getExpressionDir();
                 if (!expressionDir.exists()) {
                     expressionDir.mkdirs();
@@ -558,17 +571,23 @@ public class SimpleExpressionImportDialog extends JDialog {
                 ExpressionExperimentLoader.invalidate(targetSpecies);
                 
                 setProgress(100);
-                publish("Import completed successfully!");
+                publish(I18n.t("dialog.expressionImport.status.completed"));
                 
                 // Show summary
                 StringBuilder summary = new StringBuilder();
-                summary.append("IMPORT SUMMARY:\n");
-                summary.append("- Experiment: ").append(experimentName).append("\n");
-                summary.append("- Data Type: ").append(dataType.getShortName()).append("\n");
-                summary.append("- Genes: ").append(finalMatrix.getGeneCount()).append("\n");
-                summary.append("- Samples: ").append(finalMatrix.getSampleCount()).append("\n");
-                summary.append("- File: ").append(sourceFile.getName()).append("\n");
-                summary.append("- Saved to: ").append(expressionDir.getAbsolutePath()).append("\n");
+                summary.append(I18n.t("dialog.expressionImport.summary.heading")).append("\n");
+                summary.append(I18n.t("dialog.expressionImport.summary.experiment",
+                    "name", experimentName)).append("\n");
+                summary.append(I18n.t("dialog.expressionImport.summary.dataType",
+                    "type", dataType.getShortName())).append("\n");
+                summary.append(I18n.t("dialog.expressionImport.summary.genes",
+                    "count", finalMatrix.getGeneCount())).append("\n");
+                summary.append(I18n.t("dialog.expressionImport.summary.samples",
+                    "count", finalMatrix.getSampleCount())).append("\n");
+                summary.append(I18n.t("dialog.expressionImport.summary.file",
+                    "file", sourceFile.getName())).append("\n");
+                summary.append(I18n.t("dialog.expressionImport.summary.savedTo",
+                    "path", expressionDir.getAbsolutePath())).append("\n");
                 
                 postToEdt(() -> { if (isPresentationCurrent()) summaryArea.setText(summary.toString()); });
                 
@@ -590,25 +609,26 @@ public class SimpleExpressionImportDialog extends JDialog {
                     try {
                         importSuccessful = get();
                         if (importSuccessful) {
+                            SpeciesDataEvents.fireChanged();
                             JOptionPane.showMessageDialog(SimpleExpressionImportDialog.this,
-                                "Expression data imported successfully!\n" +
-                                "You can now use 'Explore Expression Data' to view the data.",
-                                "Import Complete", JOptionPane.INFORMATION_MESSAGE);
+                                I18n.t("dialog.expressionImport.message.importSuccess"),
+                                I18n.t("dialog.expressionImport.dialogTitle.importComplete"), JOptionPane.INFORMATION_MESSAGE);
                             dispose();
                         } else {
                             JOptionPane.showMessageDialog(SimpleExpressionImportDialog.this,
-                                importFailureMessage != null ? importFailureMessage : "Failed to import expression data. Please check the file format.",
-                                "Import Failed", JOptionPane.ERROR_MESSAGE);
-                            progressBar.setString("Import failed");
-
+                                importFailureMessage != null
+                                    ? importFailureMessage
+                                    : I18n.t("dialog.expressionImport.message.importFailed"),
+                                I18n.t("dialog.expressionImport.dialogTitle.importFailed"), JOptionPane.ERROR_MESSAGE);
+                            progressBar.setString(I18n.t("dialog.expressionImport.status.importFailed"));
                         }
                     } catch (Exception e) {
                         logger.warning("Import error: " + e.getMessage());
                         JOptionPane.showMessageDialog(SimpleExpressionImportDialog.this,
-                            "Import error: " + (e.getCause() != null ? e.getCause().getMessage() : e.getMessage()),
-                            "Import Error", JOptionPane.ERROR_MESSAGE);
-                        progressBar.setString("Import error");
-
+                            I18n.t("dialog.expressionImport.message.importError", "error",
+                                e.getCause() != null ? e.getCause().getMessage() : e.getMessage()),
+                            I18n.t("dialog.expressionImport.dialogTitle.importError"), JOptionPane.ERROR_MESSAGE);
+                        progressBar.setString(I18n.t("dialog.expressionImport.status.importError"));
                     }
                 } finally {
                     progressBar.setVisible(false);
@@ -674,7 +694,7 @@ public class SimpleExpressionImportDialog extends JDialog {
             if (geneId.isEmpty()) {
                 result.unmatchedCount++;
                 if (unmatchedPreviewIds.size() < 5) {
-                    unmatchedPreviewIds.add("(empty ID)");
+                    unmatchedPreviewIds.add(I18n.t("dialog.expressionImport.message.emptyId"));
                 }
                 continue;
             }
@@ -712,8 +732,8 @@ public class SimpleExpressionImportDialog extends JDialog {
 
     private String buildUnmatchedIdWarningMessage(ExpressionIdCompatibilityResult compatibility) {
         StringBuilder message = new StringBuilder();
-        message.append("Some IDs in the expression file do not match the current genome.\n");
-        message.append("First unmatched IDs:\n");
+        message.append(I18n.t("dialog.expressionImport.message.unmatchedIds")).append("\n");
+        message.append(I18n.t("dialog.expressionImport.message.unmatchedIdsFirst")).append("\n");
         for (String unmatchedId : compatibility.firstUnmatchedIds) {
             message.append("- ").append(unmatchedId).append("\n");
         }
@@ -774,6 +794,6 @@ public class SimpleExpressionImportDialog extends JDialog {
         });
         
         // Visual feedback for drag and drop
-        filePathField.setToolTipText("You can drag and drop a file here, or click Browse to select a file");
+        filePathField.setToolTipText(I18n.t("dialog.expressionImport.tip.filePath"));
     }
 }

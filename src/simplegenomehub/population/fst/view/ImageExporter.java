@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
 import org.jfree.graphics2d.svg.*;
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.util.fileio.AtomicFiles;
 
 /** Captures the actual figure on the EDT, then publishes PNG/SVG/PDF atomically. */
@@ -58,7 +59,7 @@ public final class ImageExporter {
     }
     /** Capture drawing state on the EDT; the caller owns the subsequent file-writing task. */
     public static RenderedFigure renderFigure(FigureRenderer renderer, int width, int height, Format format) throws IOException {
-        if (renderer == null || format == null) throw new IOException("Nothing to export.");
+        if (renderer == null || format == null) throw new IOException(I18n.t("dialog.fstExport.error.nothingToExport"));
         return onEdt(() -> render(renderer, Math.max(1, width), Math.max(1, height), format));
     }
     /** Compatibility API; Hub UI callers submit this through their background task lease. */
@@ -66,7 +67,7 @@ public final class ImageExporter {
         renderFigure(renderer, width, height, format).writeTo(target);
     }
     public static void export(Component component, Format format, File target) throws IOException {
-        if (component == null || format == null) throw new IOException("No component or format to export.");
+        if (component == null || format == null) throw new IOException(I18n.t("dialog.fstExport.error.noComponent"));
         RenderedFigure captured = onEdt(() -> render((graphics, width, height) -> component.paint(graphics),
             Math.max(1, component.getWidth()), Math.max(1, component.getHeight()), format));
         captured.writeTo(target);

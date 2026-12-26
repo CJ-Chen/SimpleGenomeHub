@@ -4,6 +4,7 @@
 package simplegenomehub.gui;
 
 import simplegenomehub.config.SimpleGenomeHubConfig;
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.*;
 import javax.swing.*;
 import java.awt.*;
@@ -35,6 +36,10 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
     private JLabel statusLabel;
     private HubCitationPanel citationPanel;
     private HubCitationNotice citationNotice;
+    /** Key and arguments of the last status message, so a language switch can redraw it. */
+    private String statusKey = "main.status.ready";
+    private Object[] statusArgs = new Object[0];
+    private final Runnable languageListener = this::applyLanguage;
         
     /**
      * Constructor
@@ -89,14 +94,19 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
             if (!session.isActive()) return;
             speciesTreePanel.clearFilter();
             speciesInfoPanel.setSpecies(null);
-            setStatus("Ready - " + speciesManager.getSpeciesCount() + " species loaded");
+            setStatus("main.status.loaded", "count", speciesManager.getSpeciesCount());
         });
+
+        // The main window lives across language switches; dialogs are created per use.
+        I18n.addLanguageListener(languageListener);
+        session.addCleanup(() -> I18n.removeLanguageListener(languageListener));
     }
 
     /**
      * Initialize core components
      */
     private void initializeComponents() {
+        I18n.initialize();
         SimpleGenomeHubFontManager.install();
         speciesManager = new SpeciesManager(session.getDataRoot());
         speciesManager.setSession(session);
@@ -105,7 +115,7 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
         // Create GUI components
         speciesTreePanel = new SpeciesTreePanel(speciesManager);
         speciesInfoPanel = new SpeciesInfoPanel(speciesManager);
-        statusLabel = new JLabel("Ready");
+        statusLabel = new JLabel(I18n.t("main.status.ready"));
         citationPanel = new HubCitationPanel();
         citationNotice = new HubCitationNotice(session::isActive, citationPanel::openPaper);
     }
@@ -148,10 +158,9 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
      * Create the centered title banner based on the AAAA reference image
      */
     private JPanel createTitleBannerPanel() {
-        final String titleText = "SimpleGenomeHub - Genome Management System";
         final Color sideBarColor = new Color(218, 232, 247);
 
-        JLabel titleLabel = new JLabel(titleText);
+        JLabel titleLabel = new JLabel(I18n.t("main.title"));
         titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
         titleLabel.setForeground(SimpleGenomeHubUi.TITLE_BLUE);
         titleLabel.setFont(SimpleGenomeHubStyle.FONT_SANS_BOLD_24);
@@ -179,6 +188,8 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
                     Font titleFont = titleLabel.getFont() != null
                         ? titleLabel.getFont()
                         : SimpleGenomeHubStyle.FONT_SANS_BOLD_24;
+                    // Read the label text on every paint: the banner survives language switches.
+                    String titleText = titleLabel.getText() == null ? "" : titleLabel.getText();
                     FontMetrics fontMetrics = g2.getFontMetrics(titleFont);
                     int titleWidth = fontMetrics.stringWidth(titleText);
                     int titleLeft = (getWidth() - titleWidth) / 2;
@@ -225,16 +236,17 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
         statusPanel.setBackground(new Color(236, 243, 252));
         statusPanel.add(statusLabel, BorderLayout.WEST);
 
-        String dataDir = config.isDataRootConfigured() ? 
-            config.getDataRootDir().getAbsolutePath() : "Not configured";
-        JLabel dataDirLabel = new JLabel("Data Directory: " + dataDir);
+        String dataDir = config.isDataRootConfigured()
+            ? config.getDataRootDir().getAbsolutePath()
+            : I18n.t("common.notConfigured");
+        JLabel dataDirLabel = new JLabel(I18n.t("main.statusBar.dataDirectory", "path", dataDir));
         dataDirLabel.setFont(SimpleGenomeHubStyle.plain(dataDirLabel.getFont(), 11f));
         dataDirLabel.setToolTipText(dataDir);
 
         JPanel rightPanel = new JPanel(new BorderLayout(10, 0));
         rightPanel.setOpaque(false);
-        JButton logButton = new JButton("Runtime Log");
-        logButton.setToolTipText("View the current Hub session log");
+        JButton logButton = new JButton(I18n.t("main.statusBar.runtimeLog"));
+        logButton.setToolTipText(I18n.t("main.statusBar.runtimeLogTip"));
         logButton.addActionListener(event -> {
             RuntimeLogDialog dialog = new RuntimeLogDialog(SwingUtilities.getWindowAncestor(this), session);
             dialog.setVisible(true);
@@ -242,9 +254,19 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
         rightPanel.add(logButton, BorderLayout.WEST);
         rightPanel.add(dataDirLabel, BorderLayout.CENTER);
         rightPanel.add(SimpleGenomeHubFontManager.createScaleControl(), BorderLayout.EAST);
+        rightPanel.add(createLanguageButton());
         statusPanel.add(rightPanel, BorderLayout.CENTER);
         
         return statusPanel;
+    }
+
+    /** Button that switches to the other supported language (the label names it). */
+    private JButton createLanguageButton() {
+        JButton languageButton = SimpleGenomeHubUi.createSoftButton(
+            I18n.t("main.statusBar.language"), new Dimension(92, 28));
+        languageButton.setToolTipText(I18n.t("main.statusBar.languageTip"));
+        languageButton.addActionListener(event -> I18n.setLanguage(I18n.otherLanguage()));
+        return languageButton;
     }
     
     /**
@@ -282,8 +304,8 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
         if (!session.isActive()) return;
         if (!config.isDataRootConfigured()) {
             JOptionPane.showMessageDialog(this, 
-                "Please configure the data directory first using the Config button.",
-                "Configuration Required", JOptionPane.WARNING_MESSAGE);
+                I18n.t("main.message.configurationRequired"),
+                I18n.t("main.dialogTitle.configurationRequired"), JOptionPane.WARNING_MESSAGE);
             showConfigurationDialog();
             return;
         }
@@ -306,7 +328,7 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
         final long generation = session.getGeneration();
         SwingUtilities.invokeLater(() -> {
             if (!session.accepts(generation)) return;
-            setStatus("Refreshing species data...");
+            setStatus("main.status.refreshing");
             
             // Refresh species manager
             speciesManager.loadSpeciesData();
@@ -318,15 +340,48 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
             speciesInfoPanel.setSpecies(null);
             
             int count = speciesManager.getSpeciesCount();
-            setStatus("Ready - " + count + " species loaded");
+            setStatus("main.status.loaded", "count", count);
         });
     }
     
     /**
-     * Set status message
+     * Set the status message by translation key. The key and its arguments are
+     * kept so the message can be redrawn after a language switch.
      */
-    private void setStatus(String message) {
-        statusLabel.setText(message);
+    private void setStatus(String key, Object... args) {
+        statusKey = key;
+        statusArgs = args == null ? new Object[0] : args;
+        statusLabel.setText(I18n.t(statusKey, statusArgs));
+    }
+
+    /**
+     * Rebuilds the text of the always-open main window after a language switch.
+     * Dialogs are created per use, so they pick the new language automatically.
+     */
+    private void applyLanguage() {
+        if (!session.isActive()) {
+            return;
+        }
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::applyLanguage);
+            return;
+        }
+        speciesTreePanel.applyLanguage();
+        // The overview shows generated text and many static labels; recreating the
+        // panel is cheaper and safer than writing a setter for every label.
+        speciesInfoPanel = new SpeciesInfoPanel(speciesManager);
+        citationNotice.dispose();
+        citationPanel = new HubCitationPanel();
+        citationNotice = new HubCitationNotice(session::isActive, citationPanel::openPaper);
+        removeAll();
+        setupLayout();
+        SpeciesTreePanel.SelectionContext context = speciesTreePanel.getCurrentSelectionContext();
+        if (context != null) {
+            speciesInfoPanel.applyTreeSelection(context);
+        }
+        statusLabel.setText(I18n.t(statusKey, statusArgs));
+        revalidate();
+        repaint();
     }
     
     // SpeciesManagerListener implementation
@@ -337,7 +392,7 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
         SwingUtilities.invokeLater(() -> {
             if (!session.accepts(generation)) return;
             speciesTreePanel.refreshTree();
-            setStatus("Species added: " + species.getSpeciesDirectoryName());
+            setStatus("main.status.speciesAdded", "name", species.getSpeciesDirectoryName());
         });
     }
     
@@ -348,7 +403,7 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
             if (!session.accepts(generation)) return;
             speciesTreePanel.refreshTree();
             speciesInfoPanel.setSpecies(null);
-            setStatus("Species removed: " + species.getSpeciesDirectoryName());
+            setStatus("main.status.speciesRemoved", "name", species.getSpeciesDirectoryName());
         });
     }
     
@@ -361,7 +416,7 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
             if (speciesInfoPanel.getCurrentSpecies() == species) {
                 speciesInfoPanel.setSpecies(species);
             }
-            setStatus("Species updated: " + species.getSpeciesDirectoryName());
+            setStatus("main.status.speciesUpdated", "name", species.getSpeciesDirectoryName());
         });
     }
     
@@ -375,7 +430,7 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
             for (Window window : session.getOwnedWindows())
                 if (!(window instanceof ConfigurationDialog)) window.dispose();
             refreshData();
-            setStatus("Data directory changed to: " + newDir.getAbsolutePath());
+            setStatus("main.status.dataDirectoryChanged", "path", newDir.getAbsolutePath());
             
             // Update status panel
             removeAll();
@@ -407,14 +462,15 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
     @Override public CompletionStage<Boolean> requestCloseAsync(Component parentForDialog) {
         if (session.isActive() && session.hasRunningTasks()) {
             int answer = JOptionPane.showOptionDialog(parentForDialog,
-                "Hub tasks are still running. Wait for them to finish before closing?",
-                "Close Simple Genome Hub", JOptionPane.YES_NO_OPTION,
+                I18n.t("main.close.tasksRunning"),
+                I18n.t("main.close.title"), JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE, null,
-                new String[]{"Wait and close", "Keep page open"}, "Keep page open");
+                new Object[]{I18n.t("main.close.waitAndClose"), I18n.t("main.close.keepOpen")},
+                I18n.t("main.close.keepOpen"));
             if (answer != JOptionPane.YES_OPTION)
                 return java.util.concurrent.CompletableFuture.completedFuture(Boolean.FALSE);
         }
-        setStatus("Closing - waiting for Hub tasks and processes...");
+        setStatus("main.status.closing");
         citationNotice.dispose();
         disableTree(this);
         for (Window window : session.getOwnedWindows()) disableTree(window);
@@ -429,6 +485,7 @@ public class SimpleGenomeHubMainPanel extends JPanel implements SpeciesManager.S
     
     public static void main(String[] args) {
         RuntimeLogManager.initialize();
+        I18n.initialize();
         SwingUtilities.invokeLater(() -> {
             // Use default Swing look and feel
             

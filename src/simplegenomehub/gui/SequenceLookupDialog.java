@@ -5,6 +5,7 @@ package simplegenomehub.gui;
 
 import simplegenomehub.runtime.HubWorker;
 
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.SpeciesInfo;
 import simplegenomehub.util.fileio.CachedSequenceLookup;
 import simplegenomehub.util.fileio.GeneSetSupport;
@@ -31,9 +32,6 @@ import java.util.List;
  * @author SimpleGenomeHub
  */
 public class SequenceLookupDialog extends JDialog {
-
-    private static final String GENE_SET_DEFAULT_OPTION = "Load Gene Set";
-    private static final String GENE_SET_EMPTY_OPTION = "Load Gene Set (No Sets)";
 
     private SpeciesInfo species;
     private CachedSequenceLookup lookupEngine;
@@ -62,7 +60,8 @@ public class SequenceLookupDialog extends JDialog {
      * Constructor
      */
     public SequenceLookupDialog(Window parent, SpeciesInfo species) {
-        super(parent, "Sequence Lookup - " + species.getDisplayName(), ModalityType.MODELESS);
+        super(parent, I18n.t("dialog.sequenceLookup.title", "name", species.getDisplayName()),
+                ModalityType.MODELESS);
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forComponent(parent));
 
         this.species = species;
@@ -88,10 +87,10 @@ public class SequenceLookupDialog extends JDialog {
         idInputArea.setLineWrap(true);
         idInputArea.setWrapStyleWord(true);
         idInputArea.setBorder(BorderFactory.createLoweredBevelBorder());
-        searchButton = new JButton("Search");
-        clearButton = new JButton("Clear");
+        searchButton = new JButton(I18n.t("common.search"));
+        clearButton = new JButton(I18n.t("common.clear"));
         geneSetComboBox = new JComboBox<>();
-        geneSetComboBox.setToolTipText("Select a Gene Set to load its IDs into the input box");
+        geneSetComboBox.setToolTipText(I18n.t("dialog.sequenceLookup.tip.geneSet"));
 
         // Result display components
         resultTabs = new JTabbedPane();
@@ -105,13 +104,16 @@ public class SequenceLookupDialog extends JDialog {
         configureTextArea(proteinArea);
 
         // Add tabs
-        resultTabs.addTab("Transcript Sequence", new JScrollPane(transcriptArea));
-        resultTabs.addTab("CDS Sequence", new JScrollPane(cdsArea));
-        resultTabs.addTab("Protein Sequence", new JScrollPane(proteinArea));
+        resultTabs.addTab(I18n.t("dialog.sequenceLookup.tab.transcript"),
+            new JScrollPane(transcriptArea));
+        resultTabs.addTab(I18n.t("dialog.sequenceLookup.tab.cds"),
+            new JScrollPane(cdsArea));
+        resultTabs.addTab(I18n.t("dialog.sequenceLookup.tab.protein"),
+            new JScrollPane(proteinArea));
 
         // Control buttons
-        exportButton = new JButton("Export Results");
-        closeButton = new JButton("Close");
+        exportButton = new JButton(I18n.t("dialog.sequenceLookup.button.export"));
+        closeButton = new JButton(I18n.t("common.close"));
 
         // Status components
         statusLabel = new JLabel(generateExampleText());
@@ -175,14 +177,14 @@ public class SequenceLookupDialog extends JDialog {
 
         // Species info
         JPanel speciesPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        speciesPanel.setBorder(new TitledBorder("Current Species"));
+        speciesPanel.setBorder(new TitledBorder(I18n.t("dialog.sequenceLookup.section.species")));
         JLabel speciesLabel = new JLabel(species.getDisplayName());
         speciesLabel.setFont(SimpleGenomeHubStyle.FONT_SANS_BOLD_12);
         speciesPanel.add(speciesLabel);
 
         // Cache status (only show if cache is available)
         if (lookupEngine.isCacheAvailable()) {
-            JLabel cacheLabel = new JLabel(" [Cache Available]");
+            JLabel cacheLabel = new JLabel(I18n.t("dialog.sequenceLookup.label.cacheAvailable"));
             cacheLabel.setFont(SimpleGenomeHubStyle.FONT_SANS_ITALIC_10);
             cacheLabel.setForeground(Color.GREEN.darker());
             speciesPanel.add(cacheLabel);
@@ -190,13 +192,13 @@ public class SequenceLookupDialog extends JDialog {
 
         // Input panel
         JPanel inputPanel = new JPanel(new BorderLayout(10, 0));
-        inputPanel.setBorder(new TitledBorder("Sequence ID Lookup"));
+        inputPanel.setBorder(new TitledBorder(I18n.t("dialog.sequenceLookup.section.lookup")));
 
         JScrollPane idScrollPane = new JScrollPane(idInputArea);
 
         JPanel idPanel = new JPanel(new BorderLayout(6, 0));
         idPanel.setOpaque(false);
-        idPanel.add(new JLabel("ID:"), BorderLayout.WEST);
+        idPanel.add(new JLabel(I18n.t("dialog.sequenceLookup.label.id")), BorderLayout.WEST);
         idPanel.add(idScrollPane, BorderLayout.CENTER);
 
         JPanel controlPanel = new JPanel();
@@ -272,7 +274,7 @@ public class SequenceLookupDialog extends JDialog {
         idInputArea.setText(normalizedId);
         idInputArea.setCaretPosition(0);
         clearDisplayedResults();
-        statusLabel.setText("Searching for: " + normalizedId + "...");
+        statusLabel.setText(I18n.t("dialog.sequenceLookup.status.searching", "id", normalizedId));
         SwingUtilities.invokeLater(() -> {
             if (isDisplayable()) {
                 performSearch();
@@ -286,7 +288,7 @@ public class SequenceLookupDialog extends JDialog {
     private void performSearch() {
         String searchText = idInputArea.getText().trim();
         if (searchText.isEmpty()) {
-            statusLabel.setText("Please enter an ID to search");
+            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.noId"));
             return;
         }
 
@@ -295,11 +297,12 @@ public class SequenceLookupDialog extends JDialog {
 
         // Check if cache is available, show appropriate status
         if (!lookupEngine.isCacheAvailable()) {
-            statusLabel.setText("Generating sequence cache files, please wait...");
+            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.generatingCache"));
         } else if (searchIds.length == 1) {
-            statusLabel.setText("Searching for: " + searchIds[0] + "...");
+            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.searching", "id", searchIds[0]));
         } else {
-            statusLabel.setText("Searching for " + searchIds.length + " IDs...");
+            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.searchingMany",
+                "count", searchIds.length));
         }
         searchButton.setEnabled(false);
 
@@ -309,13 +312,13 @@ public class SequenceLookupDialog extends JDialog {
                 @Override
                 protected List<CachedSequenceLookup.LookupResult> doInBackground() throws Exception {
                     if (!lookupEngine.isCacheAvailable()) {
-                        publish("Extracting transcript sequences...");
+                        publish(I18n.t("dialog.sequenceLookup.progress.extractingTranscripts"));
                         Thread.sleep(500);
-                        publish("Extracting CDS sequences...");
+                        publish(I18n.t("dialog.sequenceLookup.progress.extractingCds"));
                         Thread.sleep(500);
-                        publish("Extracting protein sequences...");
+                        publish(I18n.t("dialog.sequenceLookup.progress.extractingProteins"));
                         Thread.sleep(500);
-                        publish("Processing completed, searching...");
+                        publish(I18n.t("dialog.sequenceLookup.progress.processing"));
                     }
 
                     List<CachedSequenceLookup.LookupResult> results = new ArrayList<>();
@@ -340,7 +343,8 @@ public class SequenceLookupDialog extends JDialog {
                             List<CachedSequenceLookup.LookupResult> results = get();
                             displayBatchResults(results);
                         } catch (Exception e) {
-                            statusLabel.setText("Search failed: " + e.getMessage());
+                            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.searchFailed",
+                                "error", e.getMessage()));
                         }
                     } finally {
                         searchButton.setEnabled(isPresentationCurrent());
@@ -374,7 +378,7 @@ public class SequenceLookupDialog extends JDialog {
     private void displayBatchResults(List<CachedSequenceLookup.LookupResult> results) {
         if (results.isEmpty()) {
             clearResults();
-            statusLabel.setText("No search results");
+            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.noResults"));
             return;
         }
 
@@ -426,9 +430,11 @@ public class SequenceLookupDialog extends JDialog {
         proteinArea.setText(proteinContent.toString());
 
         StringBuilder statusText = new StringBuilder();
-        statusText.append("Found sequences for ").append(successCount).append("/").append(results.size()).append(" IDs");
+        statusText.append(I18n.t("dialog.sequenceLookup.status.found",
+            "found", successCount, "total", results.size()));
         if (!notFoundIds.isEmpty()) {
-            statusText.append(" (Not found: ").append(String.join(", ", notFoundIds)).append(")");
+            statusText.append(I18n.t("dialog.sequenceLookup.status.notFoundSuffix",
+                "ids", String.join(", ", notFoundIds)));
         }
         statusLabel.setText(statusText.toString());
 
@@ -456,7 +462,8 @@ public class SequenceLookupDialog extends JDialog {
                 proteinArea.setText(result.getProteinSequence());
             }
 
-            statusLabel.setText("Found sequences for: " + result.getFoundId());
+            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.foundOne",
+                "id", result.getFoundId()));
             exportButton.setEnabled(true);
 
             if (!result.getTranscriptSequence().isEmpty()
@@ -474,10 +481,12 @@ public class SequenceLookupDialog extends JDialog {
             }
         } else {
             clearResults();
-            statusLabel.setText("No sequences found for: " + idInputArea.getText().trim());
+            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.notFoundOne",
+                "id", idInputArea.getText().trim()));
             if (!result.getSuggestedIds().isEmpty()) {
                 String suggestions = String.join(", ", result.getSuggestedIds());
-                statusLabel.setText(statusLabel.getText() + " (Similar: " + suggestions + ")");
+                statusLabel.setText(statusLabel.getText()
+                    + I18n.t("dialog.sequenceLookup.status.similarSuffix", "ids", suggestions));
             }
         }
     }
@@ -527,7 +536,7 @@ public class SequenceLookupDialog extends JDialog {
      */
     private void exportResults() {
         JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("Export Sequences");
+        fileChooser.setDialogTitle(I18n.t("dialog.sequenceLookup.export.title"));
         fileChooser.setSelectedFile(new File(idInputArea.getText().trim() + "_sequences.fasta"));
 
         if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
@@ -549,12 +558,13 @@ public class SequenceLookupDialog extends JDialog {
                     writer.println();
                 }
 
-                statusLabel.setText("Sequences exported to: " + outputFile.getName());
+                statusLabel.setText(I18n.t("dialog.sequenceLookup.status.exported",
+                    "name", outputFile.getName()));
 
             } catch (IOException e) {
                 JOptionPane.showMessageDialog(this,
-                    "Failed to export sequences: " + e.getMessage(),
-                    "Export Error",
+                    I18n.t("dialog.sequenceLookup.message.exportFailed", "error", e.getMessage()),
+                    I18n.t("dialog.sequenceLookup.exportError.title"),
                     JOptionPane.ERROR_MESSAGE);
             }
         }
@@ -593,20 +603,18 @@ public class SequenceLookupDialog extends JDialog {
                 }
             }
 
-            StringBuilder exampleText = new StringBuilder("Enter a sequence ID");
             if (geneExample != null && transcriptExample != null) {
-                exampleText.append(" (e.g., gene: ").append(geneExample)
-                    .append(", transcript: ").append(transcriptExample).append(")");
+                return I18n.t("dialog.sequenceLookup.status.example.gene",
+                    "gene", geneExample, "transcript", transcriptExample);
             } else if (transcriptExample != null) {
-                exampleText.append(" (e.g., ").append(transcriptExample).append(")");
+                return I18n.t("dialog.sequenceLookup.status.example.transcript",
+                    "transcript", transcriptExample);
             } else {
-                exampleText.append(" to search for sequences");
+                return I18n.t("dialog.sequenceLookup.status.example.plain");
             }
 
-            return exampleText.toString();
-
         } catch (Exception e) {
-            return "Enter a gene ID or transcript ID to search for sequences";
+            return I18n.t("dialog.sequenceLookup.status.example.fallback");
         }
     }
 
@@ -697,7 +705,9 @@ public class SequenceLookupDialog extends JDialog {
         availableGeneSetFiles = loadGeneSetFiles();
 
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
-        model.addElement(availableGeneSetFiles.isEmpty() ? GENE_SET_EMPTY_OPTION : GENE_SET_DEFAULT_OPTION);
+        model.addElement(availableGeneSetFiles.isEmpty()
+            ? I18n.t("dialog.sequenceLookup.option.noGeneSets")
+            : I18n.t("dialog.sequenceLookup.option.loadGeneSet"));
         for (File geneSetFile : availableGeneSetFiles) {
             model.addElement(extractGeneSetDisplayName(geneSetFile));
         }
@@ -744,8 +754,8 @@ public class SequenceLookupDialog extends JDialog {
             List<String> geneIds = readGeneSetIds(selectedGeneSetFile);
             if (geneIds.isEmpty()) {
                 JOptionPane.showMessageDialog(this,
-                    "The selected Gene Set does not contain any IDs.",
-                    "Empty Gene Set",
+                    I18n.t("dialog.sequenceLookup.message.emptyGeneSet"),
+                    I18n.t("dialog.sequenceLookup.emptyGeneSet.title"),
                     JOptionPane.WARNING_MESSAGE);
                 geneSetComboBox.setSelectedIndex(0);
                 return;
@@ -755,12 +765,12 @@ public class SequenceLookupDialog extends JDialog {
             idInputArea.setCaretPosition(0);
             idInputArea.requestFocusInWindow();
             clearDisplayedResults();
-            statusLabel.setText("Loaded " + geneIds.size() + " IDs from Gene Set: "
-                + extractGeneSetDisplayName(selectedGeneSetFile));
+            statusLabel.setText(I18n.t("dialog.sequenceLookup.status.loadedGeneSet",
+                "count", geneIds.size(), "name", extractGeneSetDisplayName(selectedGeneSetFile)));
         } catch (IOException e) {
             JOptionPane.showMessageDialog(this,
-                "Failed to load Gene Set:\n" + e.getMessage(),
-                "Gene Set Load Error",
+                I18n.t("dialog.sequenceLookup.message.loadGeneSetFailed", "error", e.getMessage()),
+                I18n.t("dialog.sequenceLookup.loadError.title"),
                 JOptionPane.ERROR_MESSAGE);
         }
     }

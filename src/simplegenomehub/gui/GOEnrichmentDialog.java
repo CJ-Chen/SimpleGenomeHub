@@ -6,6 +6,7 @@ package simplegenomehub.gui;
 
 import simplegenomehub.runtime.HubWorker;
 
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.*;
 import simplegenomehub.model.GeneAnnotationData.AnnotationType;
 import simplegenomehub.util.enrichment.*;
@@ -51,6 +52,13 @@ import java.util.logging.Level;
 public class GOEnrichmentDialog extends JDialog {
     
     private static final Logger logger = Logger.getLogger(GOEnrichmentDialog.class.getName());
+
+    /**
+     * Stable GO category codes. The combo box shows translated labels, but the
+     * selected index maps to these language-independent values so the analysis
+     * logic never depends on the active language.
+     */
+    private static final String[] GO_CATEGORY_CODES = {"All", "BP", "MF", "CC"};
     
     private SpeciesInfo targetSpecies;
     private GeneAnnotationData annotationData;
@@ -93,7 +101,7 @@ public class GOEnrichmentDialog extends JDialog {
      * 构造函数
      */
     public GOEnrichmentDialog(Window parent, SpeciesInfo species) {
-        super(parent, "GO Enrichment Analysis - " + species.getSpeciesName(), ModalityType.MODELESS);
+        super(parent, I18n.t("dialog.goEnrichment.title", "name", species.getSpeciesName()), ModalityType.MODELESS);
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forComponent(parent));
         this.targetSpecies = species;
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forDataPath(species.getSpeciesDir()));
@@ -147,7 +155,7 @@ public class GOEnrichmentDialog extends JDialog {
      */
     private void initializeTBtoolsComponentsWithProgress() {
         // 创建进度对话框
-        JDialog progressDialog = new JDialog(this, "Loading GO Database", true);
+        JDialog progressDialog = new JDialog(this, I18n.t("dialog.goEnrichment.dialogTitle.loadingDatabase"), true);
         progressDialog.setSize(400, 120);
         progressDialog.setLocationRelativeTo(this);
         progressDialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
@@ -155,13 +163,13 @@ public class GOEnrichmentDialog extends JDialog {
         JPanel progressPanel = new JPanel(new BorderLayout(10, 10));
         progressPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
         
-        JLabel progressLabel = new JLabel("Initializing GO enrichment database...");
+        JLabel progressLabel = new JLabel(I18n.t("dialog.goEnrichment.progress.initializing"));
         progressLabel.setHorizontalAlignment(SwingConstants.CENTER);
         
         JProgressBar progressBar = new JProgressBar();
         progressBar.setIndeterminate(true);
         progressBar.setStringPainted(true);
-        progressBar.setString("Loading GO annotation data");
+        progressBar.setString(I18n.t("dialog.goEnrichment.progress.loadingAnnotations"));
         
         progressPanel.add(progressLabel, BorderLayout.NORTH);
         progressPanel.add(progressBar, BorderLayout.CENTER);
@@ -172,16 +180,16 @@ public class GOEnrichmentDialog extends JDialog {
         HubWorker<Boolean, String> initWorker = new HubWorker<Boolean, String>() {
             @Override
             protected Boolean doInBackground() throws Exception {
-                publish("Reading GO OBO file...");
+                publish(I18n.t("dialog.goEnrichment.progress.readingObo"));
                 Thread.sleep(100); // 给UI时间更新
                 
-                publish("Processing GO annotations...");
+                publish(I18n.t("dialog.goEnrichment.progress.processingAnnotations"));
                 Thread.sleep(100);
                 
                 // 执行实际的初始化
                 initializeTBtoolsComponents();
                 
-                publish("Initializing enrichment engine...");
+                publish(I18n.t("dialog.goEnrichment.progress.engine"));
                 Thread.sleep(100);
                 
                 return tbToolsGOEnricher != null;
@@ -206,17 +214,16 @@ public class GOEnrichmentDialog extends JDialog {
                         if (success) {
                             // 检查GO注释数据可用性
                             checkGOAnnotationAvailability();
-                            statusLabel.setText("GO database initialized successfully");
+                            statusLabel.setText(I18n.t("dialog.goEnrichment.status.databaseReady"));
                         } else {
-                            statusLabel.setText("Warning: GO database initialization failed - some features may be limited");
+                            statusLabel.setText(I18n.t("dialog.goEnrichment.status.databaseFailedLimited"));
                             statusLabel.setForeground(Color.ORANGE);
                             // 仍然检查可用性以显示适当的警告
                             checkGOAnnotationAvailability();
                         }
                     } catch (Exception e) {
-
                         logger.log(Level.WARNING, "Failed to initialize GO database", e);
-                        statusLabel.setText("Warning: GO database initialization failed");
+                        statusLabel.setText(I18n.t("dialog.goEnrichment.status.databaseFailed"));
                         statusLabel.setForeground(Color.ORANGE);
                         // 仍然检查可用性
                         checkGOAnnotationAvailability();
@@ -345,7 +352,7 @@ public class GOEnrichmentDialog extends JDialog {
         geneListArea.setDragEnabled(true);
         
         // 基因计数标签
-        geneCountLabel = new JLabel("Genes: 0");
+        geneCountLabel = new JLabel(I18n.t("dialog.goEnrichment.label.geneCount", "count", 0));
         geneCountLabel.setFont(SimpleGenomeHubStyle.bold(geneCountLabel.getFont()));
         geneCountLabel.setForeground(new Color(0, 100, 0));
         
@@ -357,33 +364,33 @@ public class GOEnrichmentDialog extends JDialog {
         setupTableColumns();
         
         // 按钮
-        loadGeneListButton = new JButton("Load Gene List");
+        loadGeneListButton = new JButton(I18n.t("dialog.goEnrichment.button.loadGeneList"));
         Dimension loadGeneButtonSize = new Dimension(138, 30);
         loadGeneListButton.setPreferredSize(loadGeneButtonSize);
         loadGeneListButton.setMinimumSize(loadGeneButtonSize);
         
         importGeneSetComboBox = new JComboBox<>();
-        importGeneSetComboBox.setToolTipText("Import a Gene Set or resolve genes from a Region Set");
+        importGeneSetComboBox.setToolTipText(I18n.t("dialog.goEnrichment.tip.importGeneSet"));
         refreshImportGeneSetOptions();
         SimpleGenomeHubUi.setComboBoxDisplayWidth(importGeneSetComboBox, 180);
-        clearGeneListButton = new JButton("Clear");
+        clearGeneListButton = new JButton(I18n.t("common.clear"));
         Dimension clearGeneButtonSize = new Dimension(78, 30);
         clearGeneListButton.setPreferredSize(clearGeneButtonSize);
         clearGeneListButton.setMinimumSize(clearGeneButtonSize);
         
-        runAnalysisButton = new JButton("Run GO Enrichment");
+        runAnalysisButton = new JButton(I18n.t("dialog.goEnrichment.button.run"));
         runAnalysisButton.setFont(SimpleGenomeHubStyle.bold(runAnalysisButton.getFont()));
         runAnalysisButton.setBackground(SimpleGenomeHubStyle.EMPHASIS_STEEL_BLUE);
         runAnalysisButton.setForeground(Color.WHITE);
         runAnalysisButton.setEnabled(false);
         
-        exportButton = new JButton("Export Results");
+        exportButton = new JButton(I18n.t("dialog.goEnrichment.button.exportResults"));
         exportButton.setEnabled(false);
         
-        clearButton = new JButton("Clear");
+        clearButton = new JButton(I18n.t("common.clear"));
         clearButton.setEnabled(false);
         
-        visualizeButton = new JButton("Visualization");
+        visualizeButton = new JButton(I18n.t("dialog.goEnrichment.button.visualization"));
         visualizeButton.setEnabled(false);
         
         // 进度条和状态
@@ -391,7 +398,7 @@ public class GOEnrichmentDialog extends JDialog {
         progressBar.setStringPainted(true);
         progressBar.setVisible(false);
         
-        statusLabel = new JLabel("Ready for GO enrichment analysis");
+        statusLabel = new JLabel(I18n.t("dialog.goEnrichment.status.ready"));
         statusLabel.setForeground(Color.DARK_GRAY);
         
         // 简化的参数设置
@@ -399,12 +406,17 @@ public class GOEnrichmentDialog extends JDialog {
         minGenesSpinner = new JSpinner(new SpinnerNumberModel(5, 1, 50, 1));
         
         // GO类别和层级设置
-        goCategoryComboBox = new JComboBox<>(new String[]{"All", "BP (Biological Process)", "MF (Molecular Function)", "CC (Cellular Component)"});
+        goCategoryComboBox = new JComboBox<>(new String[]{
+            I18n.t("dialog.goEnrichment.category.all"),
+            I18n.t("dialog.goEnrichment.category.bp"),
+            I18n.t("dialog.goEnrichment.category.mf"),
+            I18n.t("dialog.goEnrichment.category.cc")
+        });
         goCategoryComboBox.setSelectedIndex(0);
         SimpleGenomeHubUi.setComboBoxDisplayWidth(goCategoryComboBox, 240);
         
         goLevelSpinner = new JSpinner(new SpinnerNumberModel(2, 1, 15, 1));
-        goLevelSpinner.setToolTipText("Minimum GO level cutoff");
+        goLevelSpinner.setToolTipText(I18n.t("dialog.goEnrichment.tip.goLevel"));
     }
     
     /**
@@ -449,11 +461,11 @@ public class GOEnrichmentDialog extends JDialog {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
         
-        JLabel titleLabel = new JLabel("GO Enrichment Analysis");
+        JLabel titleLabel = new JLabel(I18n.t("dialog.goEnrichment.header.title"));
         titleLabel.setFont(SimpleGenomeHubStyle.bold(titleLabel.getFont(), 16f));
         titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
         
-        JLabel speciesLabel = new JLabel("Species: " + targetSpecies.getSpeciesName() + " (" + targetSpecies.getVersion() + ")");
+        JLabel speciesLabel = new JLabel(I18n.t("dialog.goEnrichment.label.species", "name", targetSpecies.getSpeciesName(), "version", targetSpecies.getVersion()));
         speciesLabel.setHorizontalAlignment(SwingConstants.CENTER);
         speciesLabel.setFont(SimpleGenomeHubStyle.italic(speciesLabel.getFont()));
         
@@ -473,7 +485,7 @@ public class GOEnrichmentDialog extends JDialog {
         
         // 基因列表区域
         JPanel genePanel = new JPanel(new BorderLayout(5, 5));
-        genePanel.setBorder(new TitledBorder("Gene List Input"));
+        genePanel.setBorder(new TitledBorder(I18n.t("dialog.goEnrichment.section.geneListInput")));
         
         // 基因列表控制
         JPanel geneControlPanel = new JPanel(new GridBagLayout());
@@ -519,7 +531,7 @@ public class GOEnrichmentDialog extends JDialog {
      */
     private JPanel createParameterPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(new TitledBorder("Analysis Parameters"));
+        panel.setBorder(new TitledBorder(I18n.t("dialog.goEnrichment.section.analysisParameters")));
         
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(5, 5, 5, 5);
@@ -527,25 +539,25 @@ public class GOEnrichmentDialog extends JDialog {
         
         // P值阈值
         gbc.gridx = 0; gbc.gridy = 0;
-        panel.add(new JLabel("P-value cutoff:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.goEnrichment.label.pValueCutoff")), gbc);
         gbc.gridx = 1;
         panel.add(pValueSpinner, gbc);
         
         // 最小基因数
         gbc.gridx = 0; gbc.gridy = 1;
-        panel.add(new JLabel("Min genes:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.goEnrichment.label.minGenes")), gbc);
         gbc.gridx = 1;
         panel.add(minGenesSpinner, gbc);
         
         // GO类别选择
         gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 1;
-        panel.add(new JLabel("GO category:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.goEnrichment.label.goCategory")), gbc);
         gbc.gridx = 1;
         panel.add(goCategoryComboBox, gbc);
         
         // GO层级过滤
         gbc.gridx = 0; gbc.gridy = 3;
-        panel.add(new JLabel("Min GO level:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.goEnrichment.label.minGoLevel")), gbc);
         gbc.gridx = 1;
         panel.add(goLevelSpinner, gbc);
 
@@ -562,7 +574,7 @@ public class GOEnrichmentDialog extends JDialog {
      */
     private JPanel createResultsPanel() {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
-        panel.setBorder(new TitledBorder("GO Enrichment Results"));
+        panel.setBorder(new TitledBorder(I18n.t("dialog.goEnrichment.section.results")));
         
         // 结果表格
         JScrollPane tableScrollPane = new JScrollPane(resultsTable);
@@ -723,7 +735,8 @@ public class GOEnrichmentDialog extends JDialog {
         clipboard.setContents(stringSelection, null);
         
         // 显示复制成功的状态信息
-        statusLabel.setText("Copied " + selectedRows.length + " row(s), " + selectedColumns.length + " column(s) to clipboard");
+        statusLabel.setText(I18n.t("dialog.goEnrichment.status.copied",
+            "rows", selectedRows.length, "columns", selectedColumns.length));
         statusLabel.setForeground(Color.BLUE);
     }
     
@@ -733,17 +746,17 @@ public class GOEnrichmentDialog extends JDialog {
     private void updateGeneCount() {
         SwingUtilities.invokeLater(() -> {
             List<String> genes = parseGeneList();
-            geneCountLabel.setText("Genes: " + genes.size());
+            geneCountLabel.setText(I18n.t("dialog.goEnrichment.label.geneCount", "count", genes.size()));
             currentGeneList = genes;
             
             // 至少需要3个基因才能进行分析
             runAnalysisButton.setEnabled(genes.size() >= 3);
             
             if (genes.size() < 3 && !genes.isEmpty()) {
-                statusLabel.setText("Need at least 3 genes for GO enrichment analysis");
+                statusLabel.setText(I18n.t("dialog.goEnrichment.status.needThreeGenes"));
                 statusLabel.setForeground(Color.RED);
             } else if (genes.size() >= 3) {
-                statusLabel.setText("Ready for GO enrichment analysis");
+                statusLabel.setText(I18n.t("dialog.goEnrichment.status.ready"));
                 statusLabel.setForeground(Color.DARK_GRAY);
             }
         });
@@ -776,7 +789,7 @@ public class GOEnrichmentDialog extends JDialog {
      */
     private void loadGeneListFromFile() {
         JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setFileFilter(new FileNameExtensionFilter("Text files (*.txt, *.tsv)", "txt", "tsv"));
+        fileChooser.setFileFilter(new FileNameExtensionFilter(I18n.t("dialog.goEnrichment.filter.textFiles"), "txt", "tsv"));
         
         int result = fileChooser.showOpenDialog(this);
         if (result == JFileChooser.APPROVE_OPTION) {
@@ -784,14 +797,15 @@ public class GOEnrichmentDialog extends JDialog {
             try {
                 List<String> genes = readGeneListFromFile(file);
                 geneListArea.setText(String.join("\n", genes));
-                statusLabel.setText("Loaded " + genes.size() + " genes from " + file.getName());
+                statusLabel.setText(I18n.t("dialog.goEnrichment.status.loadedGenes",
+                    "count", genes.size(), "file", file.getName()));
                 statusLabel.setForeground(Color.BLUE);
                 
             } catch (IOException e) {
                 logger.log(Level.WARNING, "Failed to load gene list", e);
                 JOptionPane.showMessageDialog(this,
-                    "Failed to load gene list: " + e.getMessage(),
-                    "File Error", JOptionPane.ERROR_MESSAGE);
+                    I18n.t("dialog.goEnrichment.message.loadGeneListFailed", "error", e.getMessage()),
+                    I18n.t("dialog.goEnrichment.dialogTitle.fileError"), JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -802,7 +816,7 @@ public class GOEnrichmentDialog extends JDialog {
     private void clearGeneListInput() {
         geneListArea.setText("");
         geneListArea.requestFocusInWindow();
-        statusLabel.setText("Gene list cleared");
+        statusLabel.setText(I18n.t("dialog.goEnrichment.status.geneListCleared"));
         statusLabel.setForeground(Color.DARK_GRAY);
     }
 
@@ -810,7 +824,9 @@ public class GOEnrichmentDialog extends JDialog {
         availableGeneSetFiles = GeneSetImportSupport.loadAvailableSetFiles(targetSpecies);
 
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
-        model.addElement(availableGeneSetFiles.isEmpty() ? "Import Gene Set (No Sets)" : "Import Gene Set");
+        model.addElement(availableGeneSetFiles.isEmpty()
+            ? I18n.t("dialog.goEnrichment.label.importGeneSetNoSets")
+            : I18n.t("dialog.goEnrichment.label.importGeneSet"));
         for (File geneSetFile : availableGeneSetFiles) {
             model.addElement(GeneSetImportSupport.buildImportLabel(geneSetFile));
         }
@@ -834,7 +850,8 @@ public class GOEnrichmentDialog extends JDialog {
 
         File selectedFile = availableGeneSetFiles.get(fileIndex);
         importGeneSetComboBox.setEnabled(false);
-        statusLabel.setText("Importing " + GeneSetFileSupport.extractDisplayName(selectedFile) + "...");
+        statusLabel.setText(I18n.t("dialog.goEnrichment.status.importing",
+            "name", GeneSetFileSupport.extractDisplayName(selectedFile)));
         statusLabel.setForeground(Color.BLUE);
 
         HubWorker<GeneSetImportSupport.ImportedGeneSet, Void> worker =
@@ -853,16 +870,19 @@ public class GOEnrichmentDialog extends JDialog {
                             List<String> importedIds = importedGeneSet.getIds();
                             geneListArea.setText(String.join("\n", importedIds));
                             geneListArea.setCaretPosition(0);
-                            statusLabel.setText("Imported " + importedIds.size() + " gene IDs from "
-                                + (importedGeneSet.getSetKind() == GeneSetFileSupport.SetKind.REGION ? "Region Set" : "Gene Set"));
+                            statusLabel.setText(I18n.t("dialog.goEnrichment.status.importedSet",
+                                "count", importedIds.size(),
+                                "type", importedGeneSet.getSetKind() == GeneSetFileSupport.SetKind.REGION
+                                    ? I18n.t("dialog.goEnrichment.label.regionSet")
+                                    : I18n.t("dialog.goEnrichment.label.geneSet")));
                             statusLabel.setForeground(Color.BLUE);
                         } catch (Exception ex) {
                             Throwable cause = ex instanceof java.util.concurrent.ExecutionException && ex.getCause() != null
                                 ? ex.getCause()
                                 : ex;
 
-                            String message = cause.getMessage() != null ? cause.getMessage() : "Unknown error";
-                            statusLabel.setText("Import failed");
+                            String message = cause.getMessage() != null ? cause.getMessage() : I18n.t("dialog.goEnrichment.message.unknownError");
+                            statusLabel.setText(I18n.t("dialog.goEnrichment.status.importFailed"));
                             statusLabel.setForeground(Color.RED);
 
                             int messageType = cause instanceof GeneSetImportSupport.NoGeneFoundException
@@ -871,8 +891,8 @@ public class GOEnrichmentDialog extends JDialog {
 
                             JOptionPane.showMessageDialog(
                                 GOEnrichmentDialog.this,
-                                "Failed to import selected set:\n" + message,
-                                "Import Gene Set Failed",
+                                I18n.t("dialog.goEnrichment.message.importFailed", "error", message),
+                                I18n.t("dialog.goEnrichment.dialogTitle.importFailed"),
                                 messageType
                             );
                         }
@@ -912,13 +932,13 @@ public class GOEnrichmentDialog extends JDialog {
      */
     private void runGOEnrichment() {
         if (currentGeneList.size() < 3) {
-            showErrorMessage("Please enter at least 3 genes for GO enrichment analysis.");
+            showErrorMessage(I18n.t("dialog.goEnrichment.message.needThreeGenes"));
             return;
         }
         
         // 检查GO注释数据
         if (!hasGOAnnotations()) {
-            showErrorMessage("No GO annotations available. Please import GO annotation data first.");
+            showErrorMessage(I18n.t("dialog.goEnrichment.message.noGoAnnotations"));
             return;
         }
         
@@ -939,13 +959,13 @@ public class GOEnrichmentDialog extends JDialog {
 
                     } catch (Exception e) {
                         logger.log(Level.SEVERE, "GO enrichment analysis failed", e);
-                        showErrorMessage("GO enrichment analysis failed: " + e.getMessage());
+                        showErrorMessage(I18n.t("dialog.goEnrichment.message.analysisFailed", "error", e.getMessage()));
                     }
                 } finally {
                     // 恢复UI状态
                     progressBar.setVisible(false);
                     runAnalysisButton.setEnabled(isPresentationCurrent());
-                    statusLabel.setText("Analysis completed");
+                    statusLabel.setText(I18n.t("dialog.goEnrichment.status.analysisCompleted"));
                     statusLabel.setForeground(Color.DARK_GRAY);
                 }
             }
@@ -954,9 +974,9 @@ public class GOEnrichmentDialog extends JDialog {
         // 显示进度并禁用按钮
         progressBar.setVisible(true);
         progressBar.setIndeterminate(true);
-        progressBar.setString("Running GO enrichment analysis...");
+        progressBar.setString(I18n.t("dialog.goEnrichment.progress.running"));
         runAnalysisButton.setEnabled(false);
-        statusLabel.setText("Analyzing " + currentGeneList.size() + " genes...");
+        statusLabel.setText(I18n.t("dialog.goEnrichment.status.analyzing", "count", currentGeneList.size()));
         statusLabel.setForeground(Color.BLUE);
         
         simplegenomehub.runtime.HubSession.execute(this, worker);
@@ -1016,11 +1036,13 @@ public class GOEnrichmentDialog extends JDialog {
      * 获取选中的GO类别
      */
     private String getSelectedGOCategory() {
-        String selected = (String) goCategoryComboBox.getSelectedItem();
-        if (selected.startsWith("BP")) return "BP";
-        if (selected.startsWith("MF")) return "MF";
-        if (selected.startsWith("CC")) return "CC";
-        return "All";
+        // The combo box stores translated labels, so read the stable index
+        // instead of the displayed text.
+        int selectedIndex = goCategoryComboBox.getSelectedIndex();
+        if (selectedIndex > 0 && selectedIndex < GO_CATEGORY_CODES.length) {
+            return GO_CATEGORY_CODES[selectedIndex];
+        }
+        return GO_CATEGORY_CODES[0];
     }
     
     /**
@@ -1337,8 +1359,8 @@ public class GOEnrichmentDialog extends JDialog {
             .filter(r -> r.getAdjustedPValue() <= 0.05)
             .count();
         
-        statusLabel.setText(String.format("Found %d significant GO terms (total: %d)", 
-                                         significantCount, results.size()));
+        statusLabel.setText(I18n.t("dialog.goEnrichment.status.foundSignificant",
+            "significant", significantCount, "total", results.size()));
         statusLabel.setForeground(Color.BLUE);
         
         logger.info("GO enrichment analysis completed: " + significantCount + " significant terms");
@@ -1349,12 +1371,12 @@ public class GOEnrichmentDialog extends JDialog {
      */
     private void exportResults() {
         if (currentResults.isEmpty()) {
-            showErrorMessage("No results to export.");
+            showErrorMessage(I18n.t("dialog.goEnrichment.message.noResultsToExport"));
             return;
         }
         
         JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setFileFilter(new FileNameExtensionFilter("TSV files (*.tsv)", "tsv"));
+        fileChooser.setFileFilter(new FileNameExtensionFilter(I18n.t("dialog.goEnrichment.filter.tsvFiles"), "tsv"));
         fileChooser.setSelectedFile(new File("GO_enrichment_results.tsv"));
         
         int result = fileChooser.showSaveDialog(this);
@@ -1362,12 +1384,12 @@ public class GOEnrichmentDialog extends JDialog {
             File file = fileChooser.getSelectedFile();
             try {
                 exportResultsToFile(file);
-                statusLabel.setText("Results exported to " + file.getName());
+                statusLabel.setText(I18n.t("dialog.goEnrichment.status.exported", "file", file.getName()));
                 statusLabel.setForeground(Color.BLUE);
                 
             } catch (IOException e) {
                 logger.log(Level.WARNING, "Failed to export results", e);
-                showErrorMessage("Failed to export results: " + e.getMessage());
+                showErrorMessage(I18n.t("dialog.goEnrichment.message.exportFailed", "error", e.getMessage()));
             }
         }
     }
@@ -1405,7 +1427,7 @@ public class GOEnrichmentDialog extends JDialog {
         exportButton.setEnabled(false);
         visualizeButton.setEnabled(false);
         clearButton.setEnabled(false);
-        statusLabel.setText("Results cleared");
+        statusLabel.setText(I18n.t("dialog.goEnrichment.status.resultsCleared"));
         statusLabel.setForeground(Color.DARK_GRAY);
     }
     
@@ -1415,8 +1437,7 @@ public class GOEnrichmentDialog extends JDialog {
     private void checkGOAnnotationAvailability() {
         if (!hasGOAnnotations()) {
             JLabel warningLabel = new JLabel(
-                "<html><b>⚠ Warning:</b> No GO annotations found for this species.<br>" +
-                "Please import GO annotation data to perform enrichment analysis.</html>");
+                I18n.t("dialog.goEnrichment.warning.noAnnotations"));
             warningLabel.setForeground(Color.RED);
             warningLabel.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
             add(warningLabel, BorderLayout.NORTH);
@@ -1450,8 +1471,8 @@ public class GOEnrichmentDialog extends JDialog {
      * 显示错误消息
      */
     private void showErrorMessage(String message) {
-        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
-        statusLabel.setText("Error: " + message);
+        JOptionPane.showMessageDialog(this, message, I18n.t("common.error"), JOptionPane.ERROR_MESSAGE);
+        statusLabel.setText(I18n.t("dialog.goEnrichment.status.error", "error", message));
         statusLabel.setForeground(Color.RED);
     }
     
@@ -1572,8 +1593,8 @@ public class GOEnrichmentDialog extends JDialog {
         final HubPlotOwnership ownership = new HubPlotOwnership(this);
         if (currentResults.isEmpty()) {
             JOptionPane.showMessageDialog(this, 
-                "No enrichment results available for visualization", 
-                "No Results", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.goEnrichment.message.noVisualizationResults"), 
+                I18n.t("dialog.goEnrichment.dialogTitle.noResults"), JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -1610,15 +1631,15 @@ public class GOEnrichmentDialog extends JDialog {
                         ownership.run(bp::generate);
                         if (!ownership.isCurrent()) return;
                         
-                        statusLabel.setText("Visualization created successfully");
+                        statusLabel.setText(I18n.t("dialog.goEnrichment.status.visualizationCreated"));
                         statusLabel.setForeground(Color.BLUE);
                         
                     } catch (Exception ex) {
                         ex.printStackTrace();
                         JOptionPane.showMessageDialog(GOEnrichmentDialog.this,
-                            "Error creating visualization: " + ex.getMessage(),
-                            "Visualization Error", JOptionPane.ERROR_MESSAGE);
-                        statusLabel.setText("Failed to create visualization");
+                            I18n.t("dialog.goEnrichment.message.visualizationFailed", "error", ex.getMessage()),
+                            I18n.t("dialog.goEnrichment.dialogTitle.visualizationError"), JOptionPane.ERROR_MESSAGE);
+                        statusLabel.setText(I18n.t("dialog.goEnrichment.status.visualizationFailed"));
                         statusLabel.setForeground(Color.RED);
                     }
                 });
@@ -1626,8 +1647,8 @@ public class GOEnrichmentDialog extends JDialog {
             } catch (IOException ex) {
                 ex.printStackTrace();
                 JOptionPane.showMessageDialog(this,
-                    "Error creating temporary file for visualization: " + ex.getMessage(),
-                    "File Error", JOptionPane.ERROR_MESSAGE);
+                    I18n.t("dialog.goEnrichment.message.tempFileFailed", "error", ex.getMessage()),
+                    I18n.t("dialog.goEnrichment.dialogTitle.fileError"), JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -1696,7 +1717,7 @@ public class GOEnrichmentDialog extends JDialog {
         private JButton cancelButton;
         
         public VisualizationConfigDialog(Window parent) {
-            super(parent, "Visualization Parameters", ModalityType.APPLICATION_MODAL);
+            super(parent, I18n.t("dialog.goEnrichment.visualization.title"), ModalityType.APPLICATION_MODAL);
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forComponent(parent));
             initComponents();
             setupEventListeners();
@@ -1717,7 +1738,7 @@ public class GOEnrichmentDialog extends JDialog {
             // P值列选择
             gbc.gridx = 0; gbc.gridy = 0; gbc.anchor = GridBagConstraints.WEST;
             gbc.insets = new Insets(5, 5, 5, 5);
-            mainPanel.add(new JLabel("P-value Column:"), gbc);
+            mainPanel.add(new JLabel(I18n.t("dialog.goEnrichment.visualization.label.pValueColumn")), gbc);
             
             gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
             pValueColumnCombo = new JComboBox<>(new String[]{"P_value", "Adjusted_P_value"});
@@ -1727,23 +1748,23 @@ public class GOEnrichmentDialog extends JDialog {
             
             // X轴标签
             gbc.gridx = 0; gbc.gridy = 1; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-            mainPanel.add(new JLabel("X-axis Label:"), gbc);
+            mainPanel.add(new JLabel(I18n.t("dialog.goEnrichment.visualization.label.xAxis")), gbc);
             
             gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
-            xLabelField = new JTextField("-log10(Adjusted P-value)");
+            xLabelField = new JTextField(I18n.t("dialog.goEnrichment.visualization.xLabel.adjusted"));
             mainPanel.add(xLabelField, gbc);
             
             // Y轴标签
             gbc.gridx = 0; gbc.gridy = 2; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-            mainPanel.add(new JLabel("Y-axis Label:"), gbc);
+            mainPanel.add(new JLabel(I18n.t("dialog.goEnrichment.visualization.label.yAxis")), gbc);
             
             gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
-            yLabelField = new JTextField("GO Term");
+            yLabelField = new JTextField(I18n.t("dialog.goEnrichment.visualization.yLabel.default"));
             mainPanel.add(yLabelField, gbc);
             
             // 最大显示条目数
             gbc.gridx = 0; gbc.gridy = 3; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-            mainPanel.add(new JLabel("Max Terms to Show:"), gbc);
+            mainPanel.add(new JLabel(I18n.t("dialog.goEnrichment.visualization.label.maxTerms")), gbc);
             
             gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
             maxTermsSpinner = new JSpinner(new SpinnerNumberModel(20, 5, 50, 1));
@@ -1751,7 +1772,7 @@ public class GOEnrichmentDialog extends JDialog {
             
             // 数值格式
             gbc.gridx = 0; gbc.gridy = 4; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-            mainPanel.add(new JLabel("Value Format:"), gbc);
+            mainPanel.add(new JLabel(I18n.t("dialog.goEnrichment.visualization.label.valueFormat")), gbc);
             
             gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
             valueFormatField = new JTextField("0.00");
@@ -1759,7 +1780,7 @@ public class GOEnrichmentDialog extends JDialog {
             
             // 图形模式
             gbc.gridx = 0; gbc.gridy = 5; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-            mainPanel.add(new JLabel("Graph Mode:"), gbc);
+            mainPanel.add(new JLabel(I18n.t("dialog.goEnrichment.visualization.label.graphMode")), gbc);
             
             gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
             graphModeCombo = new JComboBox<>(Barplot.GraphMode.values());
@@ -1771,8 +1792,8 @@ public class GOEnrichmentDialog extends JDialog {
             
             // 按钮面板
             JPanel buttonPanel = new JPanel(new FlowLayout());
-            okButton = new JButton("Create Visualization");
-            cancelButton = new JButton("Cancel");
+            okButton = new JButton(I18n.t("dialog.goEnrichment.visualization.button.create"));
+            cancelButton = new JButton(I18n.t("common.cancel"));
             
             buttonPanel.add(okButton);
             buttonPanel.add(cancelButton);
@@ -1780,13 +1801,11 @@ public class GOEnrichmentDialog extends JDialog {
             
             // 参数说明面板
             JPanel infoPanel = new JPanel(new BorderLayout());
-            infoPanel.setBorder(new TitledBorder("Parameter Description"));
+            infoPanel.setBorder(new TitledBorder(I18n.t("dialog.goEnrichment.visualization.section.parameterDescription")));
             
             JTextArea infoArea = new JTextArea(3, 30);
             infoArea.setText(
-                "• P-value Column: Choose between raw P-value or FDR-corrected Adjusted P-value\n" +
-                "• Graph Mode: Normal (text right), TextOnLeft (text left), BarOnLeft (bars left)\n" +
-                "• Value Format: Number format for axis labels (e.g., 0.00, 0.000, 00.0)"
+                I18n.t("dialog.goEnrichment.visualization.info")
             );
             infoArea.setEditable(false);
             infoArea.setBackground(getBackground());
@@ -1811,9 +1830,9 @@ public class GOEnrichmentDialog extends JDialog {
             pValueColumnCombo.addActionListener(e -> {
                 String selected = (String) pValueColumnCombo.getSelectedItem();
                 if ("P_value".equals(selected)) {
-                    xLabelField.setText("-log10(P-value)");
+                    xLabelField.setText(I18n.t("dialog.goEnrichment.visualization.xLabel.raw"));
                 } else {
-                    xLabelField.setText("-log10(Adjusted P-value)");
+                    xLabelField.setText(I18n.t("dialog.goEnrichment.visualization.xLabel.adjusted"));
                 }
             });
         }

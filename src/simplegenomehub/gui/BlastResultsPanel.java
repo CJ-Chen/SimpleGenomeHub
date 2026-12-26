@@ -14,6 +14,8 @@ import simplegenomehub.blast.BlastConfig;
 import simplegenomehub.blast.BlastDatabaseSequenceExtractor;
 import simplegenomehub.runtime.HubSession;
 import simplegenomehub.runtime.HubToolResolver;
+import simplegenomehub.config.ApplicationLayout;
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.SpeciesInfo;
 import simplegenomehub.util.fileio.TranscriptToGeneMapper;
 import biocjava.bioDoer.JIGplotToolkit.newickParser.PhyloTreeNode;
@@ -98,7 +100,7 @@ public class BlastResultsPanel extends JPanel {
      */
     private void initializeGUI() {
         setLayout(new BorderLayout());
-        setBorder(new TitledBorder("BLAST Results"));
+        setBorder(new TitledBorder(I18n.t("dialog.blastResults.title")));
         
         // Summary panel
         JPanel summaryPanel = createSummaryPanel();
@@ -125,11 +127,11 @@ public class BlastResultsPanel extends JPanel {
         JPanel summaryPanel = new JPanel(new BorderLayout());
         summaryPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
         
-        summaryLabel = new JLabel("BLAST Results");
+        summaryLabel = new JLabel(I18n.t("dialog.blastResults.title"));
         summaryLabel.setFont(SimpleGenomeHubStyle.bold(summaryLabel.getFont()));
         summaryPanel.add(summaryLabel, BorderLayout.WEST);
 
-        hitRangeLabel = new JLabel("No hits loaded");
+        hitRangeLabel = new JLabel(I18n.t("dialog.blastResults.label.noHitsLoaded"));
         hitRangeLabel.setHorizontalAlignment(SwingConstants.CENTER);
         summaryPanel.add(hitRangeLabel, BorderLayout.CENTER);
 
@@ -137,13 +139,13 @@ public class BlastResultsPanel extends JPanel {
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
         // Build Tree button (only for BLASTP)
-        buildTreeButton = new JButton("Build a Tree with Top N Hits");
+        buildTreeButton = new JButton(I18n.t("dialog.blastResults.button.buildTree"));
         buildTreeButton.addActionListener(new BuildTreeActionListener());
         buildTreeButton.setEnabled(false);
-        buildTreeButton.setToolTipText("Build phylogenetic tree with query and top N hit sequences (BLASTP only)");
+        buildTreeButton.setToolTipText(I18n.t("dialog.blastResults.tip.buildTree"));
         actionPanel.add(buildTreeButton);
 
-        exportButton = new JButton("Export");
+        exportButton = new JButton(I18n.t("common.export"));
         exportButton.addActionListener(new ExportActionListener());
         exportButton.setEnabled(false);
         actionPanel.add(exportButton);
@@ -158,7 +160,7 @@ public class BlastResultsPanel extends JPanel {
      */
     private JPanel createResultsTablePanel() {
         JPanel tablePanel = new JPanel(new BorderLayout());
-        tablePanel.setBorder(new TitledBorder("Hit List"));
+        tablePanel.setBorder(new TitledBorder(I18n.t("dialog.blastResults.border.hitList")));
         
         // Create table
         tableModel = new BlastHitsTableModel();
@@ -221,7 +223,7 @@ public class BlastResultsPanel extends JPanel {
         JPanel controlsPanel = new JPanel(new BorderLayout());
         controlsPanel.setBorder(BorderFactory.createEmptyBorder(5, 0, 0, 0));
 
-        JLabel pageSizeLabel = new JLabel("Batch Size:");
+        JLabel pageSizeLabel = new JLabel(I18n.t("dialog.blastResults.label.batchSize"));
         pageSizeCombo = new JComboBox<>(new Integer[]{100, 500, 1000});
         pageSizeCombo.setSelectedItem(DEFAULT_BATCH_SIZE);
         SimpleGenomeHubUi.setComboBoxDisplayWidth(pageSizeCombo, 100);
@@ -232,10 +234,10 @@ public class BlastResultsPanel extends JPanel {
             }
         });
 
-        loadMoreButton = new JButton("Load More");
+        loadMoreButton = new JButton(I18n.t("dialog.blastResults.button.loadMore"));
         loadMoreButton.addActionListener(e -> loadMoreHits());
 
-        showAllButton = new JButton("Show All");
+        showAllButton = new JButton(I18n.t("dialog.blastResults.button.showAll"));
         showAllButton.addActionListener(e -> showAllHits());
 
         JPanel rightControls = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -253,12 +255,12 @@ public class BlastResultsPanel extends JPanel {
      */
     private JPanel createDetailsPanel() {
         JPanel detailsPanel = new JPanel(new BorderLayout());
-        detailsPanel.setBorder(new TitledBorder("Hit Details"));
+        detailsPanel.setBorder(new TitledBorder(I18n.t("dialog.blastResults.border.hitDetails")));
         
         detailsArea = new JTextArea();
         detailsArea.setEditable(false);
         detailsArea.setFont(SimpleGenomeHubStyle.FONT_MONOSPACED_PLAIN_12);
-        detailsArea.setText("Select a hit to view detailed information...");
+        detailsArea.setText(I18n.t("dialog.blastResults.placeholder.selectHit"));
         
         detailsScrollPane = new JScrollPane(detailsArea);
         detailsScrollPane.setPreferredSize(new Dimension(800, 200));
@@ -344,16 +346,15 @@ public class BlastResultsPanel extends JPanel {
         buildTreeButton.setEnabled(hasResults && blastType == BlastExecutor.BlastType.BLASTP);
 
         // Clear details
-        detailsArea.setText("Select a hit to view detailed information...");
+        detailsArea.setText(I18n.t("dialog.blastResults.placeholder.selectHit"));
 
         loadedHitCount = Math.min(result.getTotalHits(), getSelectedBatchSize());
         refreshVisibleHits(true);
 
         if (result.getTotalHits() > LARGE_RESULTS_NOTICE_THRESHOLD) {
             JOptionPane.showMessageDialog(this,
-                "Large BLAST result detected (" + result.getTotalHits() + " hits).\n" +
-                "The table is using incremental loading to keep memory usage and UI latency under control.",
-                "Large Result Set",
+                I18n.t("dialog.blastResults.message.largeResultSet", "count", result.getTotalHits()),
+                I18n.t("dialog.blastResults.dialogTitle.largeResultSet"),
                 JOptionPane.INFORMATION_MESSAGE);
         }
     }
@@ -377,10 +378,10 @@ public class BlastResultsPanel extends JPanel {
      * Show empty state
      */
     private void showEmptyState() {
-        summaryLabel.setText("Waiting for BLAST results...");
+        summaryLabel.setText(I18n.t("dialog.blastResults.label.emptyState"));
         tableModel.setHits(new ArrayList<>());
-        detailsArea.setText("Waiting for BLAST results...");
-        hitRangeLabel.setText("No hits loaded");
+        detailsArea.setText(I18n.t("dialog.blastResults.label.emptyState"));
+        hitRangeLabel.setText(I18n.t("dialog.blastResults.label.noHitsLoaded"));
         exportButton.setEnabled(false);
         buildTreeButton.setEnabled(false);
         loadMoreButton.setEnabled(false);
@@ -413,8 +414,8 @@ public class BlastResultsPanel extends JPanel {
         tableModel.setHits(testHits);
         loadedHitCount = testHits.size();
         exportButton.setEnabled(true);
-        summaryLabel.setText("Test data loaded - 5 hits");
-        hitRangeLabel.setText("Showing 1-5 of 5 hits");
+        summaryLabel.setText(I18n.t("dialog.blastResults.label.testDataLoaded"));
+        hitRangeLabel.setText(I18n.t("dialog.blastResults.label.showingRange", "count", 5, "total", 5));
     }
     
     /**
@@ -422,18 +423,20 @@ public class BlastResultsPanel extends JPanel {
      */
     private void updateSummary(BlastResult result) {
         if (result.isSuccessful()) {
-            summaryLabel.setText("BLAST Type: " + result.getBlastType() + 
-                               " | Hits: " + result.getTotalHits() + 
-                               " | Duration: " + result.getExecutionDurationMs() + "ms");
+            summaryLabel.setText(I18n.t("dialog.blastResults.label.summary",
+                               "type", result.getBlastType(),
+                               "hits", result.getTotalHits(),
+                               "duration", result.getExecutionDurationMs()));
             int totalHits = result.getTotalHits();
             if (totalHits == 0) {
-                hitRangeLabel.setText("No hits loaded");
+                hitRangeLabel.setText(I18n.t("dialog.blastResults.label.noHitsLoaded"));
             } else {
-                hitRangeLabel.setText("Showing 1-" + loadedHitCount + " of " + totalHits + " hits");
+                hitRangeLabel.setText(I18n.t("dialog.blastResults.label.showingRange",
+                    "count", loadedHitCount, "total", totalHits));
             }
         } else {
-            summaryLabel.setText("BLAST execution failed: " + result.getErrorMessage());
-            hitRangeLabel.setText("No hits loaded");
+            summaryLabel.setText(I18n.t("dialog.blastResults.label.executionFailed", "error", result.getErrorMessage()));
+            hitRangeLabel.setText(I18n.t("dialog.blastResults.label.noHitsLoaded"));
         }
     }
 
@@ -445,8 +448,8 @@ public class BlastResultsPanel extends JPanel {
     private void refreshVisibleHits(boolean resetSelection) {
         if (currentResult == null) {
             tableModel.setHits(new ArrayList<>());
-            summaryLabel.setText("Waiting for BLAST results...");
-            hitRangeLabel.setText("No hits loaded");
+            summaryLabel.setText(I18n.t("dialog.blastResults.label.emptyState"));
+            hitRangeLabel.setText(I18n.t("dialog.blastResults.label.noHitsLoaded"));
             updateLoadButtons();
             return;
         }
@@ -463,7 +466,7 @@ public class BlastResultsPanel extends JPanel {
                 resultsTable.setRowSelectionInterval(0, 0);
             } else {
                 resultsTable.clearSelection();
-                detailsArea.setText("Select a hit to view detailed information...");
+                detailsArea.setText(I18n.t("dialog.blastResults.placeholder.selectHit"));
             }
         }
     }
@@ -492,8 +495,8 @@ public class BlastResultsPanel extends JPanel {
         if (totalHits > SHOW_ALL_CONFIRMATION_THRESHOLD) {
             int choice = JOptionPane.showConfirmDialog(
                 this,
-                "Showing all " + totalHits + " hits may reduce UI responsiveness.\nDo you want to continue?",
-                "Show All Hits",
+                I18n.t("dialog.blastResults.message.showAllConfirm", "count", totalHits),
+                I18n.t("dialog.blastResults.dialogTitle.showAll"),
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE
             );
@@ -567,7 +570,7 @@ public class BlastResultsPanel extends JPanel {
 
             JPopupMenu contextMenu = new JPopupMenu();
 
-            JMenuItem copySelectedItem = new JMenuItem("Copy Select Content");
+            JMenuItem copySelectedItem = new JMenuItem(I18n.t("dialog.blastResults.menu.copySelected"));
             copySelectedItem.addActionListener(ev -> copySelectedTableContent());
             copySelectedItem.setEnabled(resultsTable.getSelectedRowCount() > 0 && resultsTable.getSelectedColumnCount() > 0);
             contextMenu.add(copySelectedItem);
@@ -575,17 +578,17 @@ public class BlastResultsPanel extends JPanel {
             if (column > 0) {
                 contextMenu.addSeparator();
 
-                JMenuItem removeDuplicatesItem = new JMenuItem("Remove Duplicates");
+                JMenuItem removeDuplicatesItem = new JMenuItem(I18n.t("dialog.blastResults.menu.removeDuplicates"));
                 removeDuplicatesItem.addActionListener(ev -> removeDuplicatesInColumn(column));
                 contextMenu.add(removeDuplicatesItem);
 
                 contextMenu.addSeparator();
 
-                JMenuItem sortAscItem = new JMenuItem("Sort Ascending (A-Z, 0-9)");
+                JMenuItem sortAscItem = new JMenuItem(I18n.t("dialog.blastResults.menu.sortAscending"));
                 sortAscItem.addActionListener(ev -> sortColumn(column, true));
                 contextMenu.add(sortAscItem);
 
-                JMenuItem sortDescItem = new JMenuItem("Sort Descending (Z-A, 9-0)");
+                JMenuItem sortDescItem = new JMenuItem(I18n.t("dialog.blastResults.menu.sortDescending"));
                 sortDescItem.addActionListener(ev -> sortColumn(column, false));
                 contextMenu.add(sortDescItem);
             }
@@ -634,8 +637,8 @@ public class BlastResultsPanel extends JPanel {
         }
         if (column == 0) {
             JOptionPane.showMessageDialog(this,
-                "Duplicate removal is not applicable to the row number column.",
-                "Remove Duplicates",
+                I18n.t("dialog.blastResults.message.duplicateNotApplicable"),
+                I18n.t("dialog.blastResults.dialogTitle.removeDuplicates"),
                 JOptionPane.INFORMATION_MESSAGE);
             return;
         }
@@ -657,8 +660,8 @@ public class BlastResultsPanel extends JPanel {
         refreshVisibleHits(true);
         
         JOptionPane.showMessageDialog(this, 
-            "Removed " + (currentHits.size() - uniqueHits.size()) + " duplicate entries.",
-            "Remove Duplicates", JOptionPane.INFORMATION_MESSAGE);
+            I18n.t("dialog.blastResults.message.removedDuplicates", "count", currentHits.size() - uniqueHits.size()),
+            I18n.t("dialog.blastResults.dialogTitle.removeDuplicates"), JOptionPane.INFORMATION_MESSAGE);
     }
     
     /**
@@ -748,7 +751,7 @@ public class BlastResultsPanel extends JPanel {
      */
     private void displayHitDetails(BlastHit hit) {
         if (currentResult == null || currentResult.getResultFile() == null) {
-            detailsArea.setText("No detailed alignment information available.");
+            detailsArea.setText(I18n.t("dialog.blastResults.message.noAlignment"));
             return;
         }
         
@@ -810,27 +813,44 @@ public class BlastResultsPanel extends JPanel {
         StringBuilder details = new StringBuilder();
         
         details.append(buildHitDetailsHeader(hit)).append("\n\n");
-        details.append("Hit mRNA ID: ").append(getHitTranscriptId(hit)).append("\n");
-        details.append("Hit Gene ID: ").append(getHitGeneId(hit)).append("\n");
-        details.append("Description: ").append(hit.getHitDef()).append("\n");
-        details.append("Length: ").append(hit.getHitLength()).append(" aa/bp\n");
-        details.append("Bit Score: ").append(String.format("%.1f", hit.getBitScore())).append("\n");
-        details.append("E-value: ").append(scientificFormat.format(hit.getEvalue())).append("\n");
-        details.append("Identity: ").append(hit.getIdentity()).append("/").append(hit.getAlignLength());
-        details.append(" (").append(String.format("%.1f%%", hit.getIdentityPercentage())).append(")\n");
-        details.append("Positives: ").append(hit.getPositives()).append("/").append(hit.getAlignLength());
-        details.append(" (").append(String.format("%.1f%%", hit.getPositivePercentage())).append(")\n");
-        details.append("Query Range: ").append(hit.getQueryStart()).append("-").append(hit.getQueryEnd()).append("\n");
-        details.append("Subject Range: ").append(hit.getSubjectStart()).append("-").append(hit.getSubjectEnd()).append("\n\n");
+        details.append(I18n.t("dialog.blastResults.details.hitMrnaId",
+            "id", getHitTranscriptId(hit))).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.hitGeneId",
+            "id", getHitGeneId(hit))).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.description",
+            "description", hit.getHitDef())).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.length",
+            "length", hit.getHitLength())).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.bitScore",
+            "score", String.format("%.1f", hit.getBitScore()))).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.evalue",
+            "evalue", scientificFormat.format(hit.getEvalue()))).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.identity",
+            "identity", hit.getIdentity(),
+            "length", hit.getAlignLength(),
+            "percent", String.format("%.1f%%", hit.getIdentityPercentage()))).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.positives",
+            "positives", hit.getPositives(),
+            "length", hit.getAlignLength(),
+            "percent", String.format("%.1f%%", hit.getPositivePercentage()))).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.queryRange",
+            "start", hit.getQueryStart(),
+            "end", hit.getQueryEnd())).append("\n");
+        details.append(I18n.t("dialog.blastResults.details.subjectRange",
+            "start", hit.getSubjectStart(),
+            "end", hit.getSubjectEnd())).append("\n\n");
         
         // Add alignment if available
         if (hit.getAlignment() != null && !hit.getAlignment().isEmpty() && !hit.getAlignment().equals("-")) {
-            details.append("Alignment:\n");
-            details.append("Query:   ").append(hit.getQuerySeq()).append("\n");
-            details.append("         ").append(hit.getAlignment()).append("\n");
-            details.append("Subject: ").append(hit.getSubjectSeq()).append("\n");
+            details.append(I18n.t("dialog.blastResults.details.alignmentHeader")).append("\n");
+            details.append(I18n.t("dialog.blastResults.details.alignmentQuery",
+                "sequence", hit.getQuerySeq())).append("\n");
+            details.append(I18n.t("dialog.blastResults.details.alignmentMiddle",
+                "alignment", hit.getAlignment())).append("\n");
+            details.append(I18n.t("dialog.blastResults.details.alignmentSubject",
+                "sequence", hit.getSubjectSeq())).append("\n");
         } else {
-            details.append("Note: Detailed alignment information requires XML parsing.\n");
+            details.append(I18n.t("dialog.blastResults.details.alignmentNote")).append("\n");
         }
         
         detailsArea.setText(details.toString());
@@ -936,15 +956,15 @@ public class BlastResultsPanel extends JPanel {
         public void actionPerformed(ActionEvent e) {
             if (currentResult == null || currentResult.getHits().isEmpty()) {
                 JOptionPane.showMessageDialog(BlastResultsPanel.this,
-                    "No BLAST results available for tree building.",
-                    "No Results", JOptionPane.WARNING_MESSAGE);
+                    I18n.t("dialog.blastResults.message.noResultsForTree"),
+                    I18n.t("dialog.blastResults.dialogTitle.noResults"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
             if (currentBlastType != BlastExecutor.BlastType.BLASTP) {
                 JOptionPane.showMessageDialog(BlastResultsPanel.this,
-                    "Phylogenetic tree building is only supported for protein BLAST (BLASTP).",
-                    "Invalid BLAST Type", JOptionPane.WARNING_MESSAGE);
+                    I18n.t("dialog.blastResults.message.treeBlastpOnly"),
+                    I18n.t("dialog.blastResults.dialogTitle.invalidBlastType"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
@@ -961,8 +981,8 @@ public class BlastResultsPanel extends JPanel {
         List<BlastHit> queryHits = filterHitsByQueryId(allHits, treeQueryId);
         if (queryHits.isEmpty()) {
             JOptionPane.showMessageDialog(BlastResultsPanel.this,
-                "No hits available for the selected query.",
-                "No Results", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.blastResults.message.noHitsForQuery"),
+                I18n.t("dialog.blastResults.dialogTitle.noResults"), JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -976,9 +996,11 @@ public class BlastResultsPanel extends JPanel {
         // Show input dialog with unique hits count
         String input = (String) JOptionPane.showInputDialog(
             BlastResultsPanel.this,
-            "Enter number of top hits to include in tree\n" +
-            "(Query ID: " + treeQueryId + ", Total hits: " + queryHits.size() + ", Unique hits: " + maxUniqueHits + "):",
-            "Build Phylogenetic Tree",
+            I18n.t("dialog.blastResults.message.enterTopHits",
+                "queryId", treeQueryId,
+                "total", queryHits.size(),
+                "unique", maxUniqueHits),
+            I18n.t("dialog.blastResults.dialogTitle.buildTree"),
             JOptionPane.QUESTION_MESSAGE,
             null,
             null,
@@ -994,14 +1016,14 @@ public class BlastResultsPanel extends JPanel {
             n = Integer.parseInt(input);
             if (n <= 0 || n > maxUniqueHits) {
                 JOptionPane.showMessageDialog(BlastResultsPanel.this,
-                    "Please enter a valid number between 1 and " + maxUniqueHits,
-                    "Invalid Input", JOptionPane.ERROR_MESSAGE);
+                    I18n.t("dialog.blastResults.message.invalidTopHits", "max", maxUniqueHits),
+                    I18n.t("dialog.blastResults.dialogTitle.invalidInput"), JOptionPane.ERROR_MESSAGE);
                 return;
             }
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(BlastResultsPanel.this,
-                "Please enter a valid number.",
-                "Invalid Input", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.blastResults.message.invalidNumber"),
+                I18n.t("dialog.blastResults.dialogTitle.invalidInput"), JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -1025,13 +1047,13 @@ public class BlastResultsPanel extends JPanel {
                         displayTree(treeFile, selectedQueryId, n);
                     } else {
                         JOptionPane.showMessageDialog(BlastResultsPanel.this,
-                            "Failed to build phylogenetic tree.",
-                            "Tree Building Failed", JOptionPane.ERROR_MESSAGE);
+                            I18n.t("dialog.blastResults.message.treeBuildFailed"),
+                            I18n.t("dialog.blastResults.dialogTitle.treeFailed"), JOptionPane.ERROR_MESSAGE);
                     }
                 } catch (Exception e) {
                     JOptionPane.showMessageDialog(BlastResultsPanel.this,
-                        "Error building tree: " + e.getMessage(),
-                        "Tree Building Error", JOptionPane.ERROR_MESSAGE);
+                        I18n.t("dialog.blastResults.message.treeBuildError", "error", e.getMessage()),
+                        I18n.t("dialog.blastResults.dialogTitle.treeError"), JOptionPane.ERROR_MESSAGE);
                     e.printStackTrace();
                 }
             }
@@ -1548,8 +1570,8 @@ public class BlastResultsPanel extends JPanel {
             });
         } catch (Exception e) {
             JOptionPane.showMessageDialog(BlastResultsPanel.this,
-                "Error displaying tree: " + e.getMessage(),
-                "Display Error", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.blastResults.message.displayTreeError", "error", e.getMessage()),
+                I18n.t("dialog.blastResults.dialogTitle.displayError"), JOptionPane.ERROR_MESSAGE);
             e.printStackTrace();
         }
     }
@@ -1614,7 +1636,7 @@ public class BlastResultsPanel extends JPanel {
             if (currentResult == null) return;
             
             JFileChooser fileChooser = new JFileChooser();
-            fileChooser.setDialogTitle("Export BLAST Results");
+            fileChooser.setDialogTitle(I18n.t("dialog.blastResults.dialogTitle.export"));
             fileChooser.setSelectedFile(new java.io.File("blast_results.tsv"));
             
             if (fileChooser.showSaveDialog(BlastResultsPanel.this) == JFileChooser.APPROVE_OPTION) {
@@ -1624,23 +1646,26 @@ public class BlastResultsPanel extends JPanel {
                         exportResults(selectedFile);
                         JOptionPane.showMessageDialog(
                             BlastResultsPanel.this,
-                            "Exported " + currentResult.getTotalHits() + " hits to:\n" + selectedFile.getAbsolutePath(),
-                            "Export Complete",
+                            I18n.t("dialog.blastResults.message.exportedHits",
+                                "count", currentResult.getTotalHits(),
+                                "path", selectedFile.getAbsolutePath()),
+                            I18n.t("dialog.blastResults.dialogTitle.exportComplete"),
                             JOptionPane.INFORMATION_MESSAGE
                         );
                         return;
                     } catch (Exception ex) {
                         JOptionPane.showMessageDialog(
                             BlastResultsPanel.this,
-                            "Failed to export BLAST results:\n" + ex.getMessage(),
-                            "Export Failed",
+                            I18n.t("dialog.blastResults.message.exportFailed", "error", ex.getMessage()),
+                            I18n.t("dialog.blastResults.dialogTitle.exportFailed"),
                             JOptionPane.ERROR_MESSAGE
                         );
                         return;
                     }
                 }
                 JOptionPane.showMessageDialog(BlastResultsPanel.this, 
-                                            "Export feature not implemented yet", "Info", JOptionPane.INFORMATION_MESSAGE);
+                                            I18n.t("dialog.blastResults.message.exportNotImplemented"),
+                                            I18n.t("dialog.blastResults.dialogTitle.info"), JOptionPane.INFORMATION_MESSAGE);
             }
         }
     }

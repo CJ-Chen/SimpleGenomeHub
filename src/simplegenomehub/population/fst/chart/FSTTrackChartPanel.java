@@ -85,6 +85,15 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
 
     private simplegenomehub.visualization.regionset.RegionSetContext regionSetContext;
     private String runWindowStepText = "";
+    private static volatile boolean sortChromosomesByNumber = false;
+
+    public static void setSortChromosomesByNumber(boolean enabled) {
+        sortChromosomesByNumber = enabled;
+    }
+
+    public static boolean isSortChromosomesByNumber() {
+        return sortChromosomesByNumber;
+    }
 
     public void setRegionSetContext(simplegenomehub.visualization.regionset.RegionSetContext context) {
         this.regionSetContext = context;
@@ -97,6 +106,41 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
         if (rulerPanel != null) rulerPanel.setRunWindowStep(runWindowStepText);
     }
 
+    /**
+     * 开启排序时：把参与绘制的所有窗口列表按染色体编号稳定重排。
+     * 关闭时不执行任何操作。referenceWindows 决定染色体尺子与基因组坐标顺序。
+     */
+    private static void sortWindowGroupsIfEnabled(List<FSTWindow> referenceWindows,
+                                                  List<List<FSTWindow>>... windowGroups) {
+        if (!sortChromosomesByNumber) return;
+        FSTChromosomeRange.sortWindowsByChromosomeNumber(referenceWindows);
+        if (windowGroups == null) return;
+        for (List<List<FSTWindow>> group : windowGroups) {
+            if (group == null) continue;
+            for (List<FSTWindow> windows : group) {
+                FSTChromosomeRange.sortWindowsByChromosomeNumber(windows);
+            }
+        }
+    }
+
+    /**
+     * 为本次显示建立统一的窗口网格。所有卡片随后都对同一套网格展开，
+     * 保证染色体分隔线、尺子、点位和位置红线使用同一套“显示序号”。
+     */
+    private static List<FSTWindow> buildWindowGrid(List<FSTWindow> referenceWindows,
+                                                   List<List<FSTWindow>> fstGroups,
+                                                   List<List<FSTWindow>> piGroups,
+                                                   List<List<FSTWindow>> tajimaDGroups,
+                                                   List<List<FSTWindow>> logisticGroups) {
+        List<FSTWindow> grid = FSTWindowGrid.build(referenceWindows, fstGroups, piGroups,
+                                                   tajimaDGroups, logisticGroups);
+        // 参考列表之外的染色体只会出现在后面的分组里；按编号排序时也要让它们回到正确位置。
+        if (sortChromosomesByNumber) {
+            FSTChromosomeRange.sortWindowsByChromosomeNumber(grid);
+        }
+        return grid;
+    }
+    
     public FSTTrackChartPanel(List<FSTWindow> referenceWindows, 
                              List<List<FSTWindow>> multipleWindows,
                              List<Double> multipleThresholds,
@@ -105,7 +149,10 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
                              Color firstColor,
                              Color secondColor,
                              Color topColor) {
-        this.genomeContext = new GenomeContext(referenceWindows);
+        sortWindowGroupsIfEnabled(referenceWindows, multipleWindows);
+        List<FSTWindow> windowGrid = buildWindowGrid(referenceWindows, multipleWindows, null, null, null);
+        multipleWindows = FSTWindowGrid.alignGroup(windowGrid, multipleWindows);
+        this.genomeContext = new GenomeContext(windowGrid);
         this.boardModel = new TrackBoardModel();
         this.allDataSets = new ArrayList<>();
         this.topPercent = topPercent;
@@ -146,7 +193,12 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
                              Color topColor,
                              List<List<FSTWindow>> multiplePIWindows,
                              Color piColor) {
-        this.genomeContext = new GenomeContext(referenceWindows);
+        sortWindowGroupsIfEnabled(referenceWindows, multipleWindows, multiplePIWindows);
+        List<FSTWindow> windowGrid = buildWindowGrid(referenceWindows, multipleWindows,
+                                                     multiplePIWindows, null, null);
+        multipleWindows = FSTWindowGrid.alignGroup(windowGrid, multipleWindows);
+        multiplePIWindows = FSTWindowGrid.alignGroup(windowGrid, multiplePIWindows);
+        this.genomeContext = new GenomeContext(windowGrid);
         this.boardModel = new TrackBoardModel();
         this.allDataSets = new ArrayList<>();
         this.topPercent = topPercent;
@@ -189,7 +241,13 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
                              List<List<FSTWindow>> multiplePIWindows,
                              Color piColor,
                              List<List<FSTWindow>> multipleTajimaDWindows) {
-        this.genomeContext = new GenomeContext(referenceWindows);
+        sortWindowGroupsIfEnabled(referenceWindows, multipleWindows, multiplePIWindows, multipleTajimaDWindows);
+        List<FSTWindow> windowGrid = buildWindowGrid(referenceWindows, multipleWindows,
+                                                     multiplePIWindows, multipleTajimaDWindows, null);
+        multipleWindows = FSTWindowGrid.alignGroup(windowGrid, multipleWindows);
+        multiplePIWindows = FSTWindowGrid.alignGroup(windowGrid, multiplePIWindows);
+        multipleTajimaDWindows = FSTWindowGrid.alignGroup(windowGrid, multipleTajimaDWindows);
+        this.genomeContext = new GenomeContext(windowGrid);
         this.boardModel = new TrackBoardModel();
         this.allDataSets = new ArrayList<>();
         this.topPercent = topPercent;
@@ -235,7 +293,14 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
                              Color piColor,
                              List<List<FSTWindow>> multipleTajimaDWindows,
                              List<List<FSTWindow>> multipleLogisticWindows) {
-        this.genomeContext = new GenomeContext(referenceWindows);
+        sortWindowGroupsIfEnabled(referenceWindows, multipleWindows, multiplePIWindows, multipleTajimaDWindows, multipleLogisticWindows);
+        List<FSTWindow> windowGrid = buildWindowGrid(referenceWindows, multipleWindows,
+                                                     multiplePIWindows, multipleTajimaDWindows, multipleLogisticWindows);
+        multipleWindows = FSTWindowGrid.alignGroup(windowGrid, multipleWindows);
+        multiplePIWindows = FSTWindowGrid.alignGroup(windowGrid, multiplePIWindows);
+        multipleTajimaDWindows = FSTWindowGrid.alignGroup(windowGrid, multipleTajimaDWindows);
+        multipleLogisticWindows = FSTWindowGrid.alignGroup(windowGrid, multipleLogisticWindows);
+        this.genomeContext = new GenomeContext(windowGrid);
         this.boardModel = new TrackBoardModel();
         this.allDataSets = new ArrayList<>();
         this.topPercent = topPercent;
@@ -330,7 +395,7 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
             
             @Override
             public void onChromosomeOrderChanged(List<String> newOrder) {
-                repaint();
+                reorderChromosomes(newOrder);
             }
         });
         rulerPanel.setRunWindowStep(runWindowStepText);
@@ -364,6 +429,53 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
         // 滚轮缩放（鼠标在上半部分轨道绘制区时）
         setupZoomWheel();
     }
+
+    /**
+     * 染色体尺子拖拽换序：参考窗口、所有卡片数据和染色体范围必须一起重排。
+     * 只重画尺子而不动数据，正是“尺子顺序和图不一致”的来源。
+     */
+    private void reorderChromosomes(List<String> newOrder) {
+        if (newOrder == null || genomeContext == null) {
+            return;
+        }
+        int expectedWindowCount = genomeContext.getReferenceWindows().size();
+        for (DataSet dataSet : allDataSets) {
+            List<FSTWindow> windows = dataSet.getWindows();
+            if (windows == null || windows.size() != expectedWindowCount) {
+                // 数据尚未对齐到同一网格时不做部分重排，避免尺子和图再次错开。
+                return;
+            }
+        }
+
+        int[] permutation = genomeContext.reorderChromosomes(newOrder);
+        if (permutation == null) {
+            return;
+        }
+        for (DataSet dataSet : allDataSets) {
+            dataSet.reorderWindows(permutation);
+        }
+
+        hoveredIndex = null;
+        selectedIndex = null;
+        hoveredDataSetId = null;
+        // 先按数据集阈值重算一遍，保证尚未放到轨道上的卡片也有正确索引；
+        // 再用每个绘图项自己的 Top 百分比覆盖，避免重排后把内联改过的百分比丢掉。
+        recalculateTopBits();
+        for (TrackModel track : boardModel.getTracks()) {
+            for (PlotItem item : track.getItems()) {
+                if (item.isVisible() && item.isTopEnabled()) {
+                    recalculateTopBitsForItem(item);
+                }
+            }
+        }
+        if (rulerPanel != null) {
+            rulerPanel.syncSelectionFromContext();
+        }
+        if (trackBoardPanel != null) {
+            trackBoardPanel.repaint();
+        }
+        repaint();
+    }
     
     // ===== 滚轮缩放：在上半部分（各条大轨道绘制 FST 图的位置）滚轮缩放整体大小 =====
     private static final double MIN_CHART_ZOOM = 0.4;
@@ -390,16 +502,36 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
             if (newZoom > MAX_CHART_ZOOM) newZoom = MAX_CHART_ZOOM;
             e.consume();
             if (Math.abs(newZoom - chartZoom) < 1e-6) return;
-            
-            double ratio = newZoom / chartZoom;
+
             chartZoom = newZoom;
+            // 把缩放倍数登记到轨道板：之后新加入的轨道创建时会自动套用同一倍数。
+            boardModel.setZoom(chartZoom);
+            // 始终从每个轨道的未缩放基准高度重算，避免放大到边界再缩回时高度漂移。
             for (TrackModel model : boardModel.getTracks()) {
-                model.setHeight((int) Math.round(model.getHeight() * ratio));
+                model.applyZoom(chartZoom);
             }
             trackBoardPanel.revalidate();
             revalidate();
             repaint();
         });
+    }
+
+    /**
+     * 手动拖动轨道上下边界时使用：把当前显示高度换算成未缩放基准高度，
+     * 同时更新新轨道的默认基准高度，保证后续加入的卡片与当前卡片尺寸一致。
+     */
+    public void setTrackDisplayHeight(TrackModel model, int displayHeight) {
+        if (model == null) {
+            return;
+        }
+        int clamped = Math.max(TrackModel.MIN_HEIGHT, Math.min(TrackModel.MAX_HEIGHT, displayHeight));
+        int baseHeight = (int) Math.round(clamped / chartZoom);
+        if (baseHeight < 1) {
+            baseHeight = 1;
+        }
+        model.setBaseHeight(baseHeight);
+        model.applyZoom(chartZoom);
+        boardModel.setPreferredBaseHeight(baseHeight);
     }
     
     // ===== Scrollable：让整个图表随窗口宽度自适应，高度不足时铺满、超出时滚动 =====
@@ -523,10 +655,8 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
     
     private BitSet calculateTopBits(List<FSTWindow> windows, double threshold) {
         BitSet bits = new BitSet(windows.size());
-        String selectedChrom = genomeContext.getSelectedChromosome();
         for (int i = 0; i < windows.size(); i++) {
             FSTWindow w = windows.get(i);
-            if (selectedChrom != null && !selectedChrom.equals(w.getChrom())) continue;
             double fst = w.getAvgFst();
             if (Double.isFinite(fst) && fst >= threshold) {
                 bits.set(i);
@@ -626,7 +756,7 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
     
     // 绘制轨道上的数据（由TrackView调用）
     public void paintTrackData(Graphics2D g, TrackView trackView) {
-        chartRenderer.paintTrackData(g, trackView, genomeContext, hoveredIndex, selectedIndex);
+        chartRenderer.paintTrackData(g, trackView, genomeContext, hoveredIndex);
     }
     
     /**
@@ -640,6 +770,11 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
     /** 当前鼠标悬停的位点（原始 index；未悬停为 null）。 */
     public Integer getHoveredIndex() {
         return hoveredIndex;
+    }
+
+    /** 当前悬停位点所属的数据集（未悬停为 null）。 */
+    public String getHoveredDataSetId() {
+        return hoveredDataSetId;
     }
     
     /** 当前选中的 top 位点（原始 index；未选中为 null）。 */
@@ -694,7 +829,7 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
                                                  Math.max(24, model.getHeight() - 20));
             if (plotBounds.width > 0) {
                 chartRenderer.paintAxis(g, model, plotBounds, genomeContext);
-                chartRenderer.paintTrackData(g, model, plotBounds, genomeContext, null, null);
+                chartRenderer.paintTrackData(g, model, plotBounds, genomeContext, null);
             }
             y += model.getHeight();
         }
@@ -827,14 +962,14 @@ public class FSTTrackChartPanel extends JPanel implements Scrollable {
         }
     }
     
+    /**
+     * 记录点击选中的位点。选中状态目前不再画常驻高亮，只保留给跳转/测试及后续功能使用。
+     * dataSetId 仅用于签名兼容，不应写入悬停状态。
+     */
     public void updateSelectedIndex(Integer index, String dataSetId) {
-        // 只有当selectedIndex或dataSetId改变时才更新
-        if ((selectedIndex == null && index != null) || 
-            (selectedIndex != null && !selectedIndex.equals(index)) ||
-            (hoveredDataSetId == null && dataSetId != null) ||
-            (hoveredDataSetId != null && !hoveredDataSetId.equals(dataSetId))) {
+        if ((selectedIndex == null && index != null) ||
+            (selectedIndex != null && !selectedIndex.equals(index))) {
             this.selectedIndex = index;
-            this.hoveredDataSetId = dataSetId;
             repaint();
         }
     }

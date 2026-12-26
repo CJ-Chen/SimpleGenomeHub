@@ -8,6 +8,7 @@ import java.util.logging.Logger;
 import javax.swing.*;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.text.View;
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.runtime.HubSession;
 import simplegenomehub.runtime.HubWorker;
 
@@ -48,14 +49,15 @@ final class HubCitationPanel extends JPanel {
             focusManager.getDefaultFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS));
         citation.setText("<html><head><style>body { margin: 0; } "
             + "a { color: #245b9e; text-decoration: underline; }</style></head><body>"
-            + "Please cite: Wang Z, Liang Z, Tang S, Huang L, Chen C. 2026. "
-            + "<a href='" + PAPER_URI + "'>Simple Genome Hub: a local platform for genome data management and analysis.</a> "
-            + "<i>Genomics Communications</i> 3: e021. doi: "
+            + I18n.t("main.citation.prefix") + I18n.t("main.citation.authors")
+            + "<a href='" + PAPER_URI + "'>" + I18n.t("main.citation.paperTitle") + "</a> "
+            + "<i>" + I18n.t("main.citation.journal") + "</i> 3: e021. doi: "
             + "<a href='" + PAPER_URI + "'>10.48130/gcomm-0026-0021</a></body></html>");
         citation.setCaretPosition(0);
         citation.setToolTipText(PAPER_URI.toString());
-        citation.getAccessibleContext().setAccessibleName("Simple Genome Hub citation");
-        citation.getAccessibleContext().setAccessibleDescription("Select text to copy, or press Enter to open the paper. " + PAPER_URI);
+        citation.getAccessibleContext().setAccessibleName(I18n.t("main.citation.accessibleName"));
+        citation.getAccessibleContext().setAccessibleDescription(
+            I18n.t("main.citation.accessibleDescription", "uri", PAPER_URI));
         citation.addHyperlinkListener(event -> {
             if (event.getEventType() == HyperlinkEvent.EventType.ACTIVATED) openPaper();
             else if (event.getEventType() == HyperlinkEvent.EventType.ENTERED)
@@ -91,16 +93,19 @@ final class HubCitationPanel extends JPanel {
                 return null;
             }
             @Override protected void done() {
-                try { get(); }
-                catch (Exception failure) {
-                    LOGGER.log(Level.WARNING, "Unable to open the Simple Genome Hub paper", failure);
-                    if (isPresentationCurrent() && isShowing()) {
-                        JTextField address = new JTextField(PAPER_URI.toString());
-                        address.setEditable(false);
-                        address.selectAll();
-                        JOptionPane.showMessageDialog(HubCitationPanel.this,
-                            new Object[]{"Unable to open your browser. Open this address manually:", address},
-                            "Unable to Open Paper", JOptionPane.WARNING_MESSAGE);
+                try {
+                    if (!isPresentationCurrent()) return;
+                    try { get(); }
+                    catch (Exception failure) {
+                        LOGGER.log(Level.WARNING, "Unable to open the Simple Genome Hub paper", failure);
+                        if (isShowing()) {
+                            JTextField address = new JTextField(PAPER_URI.toString());
+                            address.setEditable(false);
+                            address.selectAll();
+                            JOptionPane.showMessageDialog(HubCitationPanel.this,
+                                new Object[]{I18n.t("main.citation.browserFailed"), address},
+                                I18n.t("main.citation.browserFailedTitle"), JOptionPane.WARNING_MESSAGE);
+                        }
                     }
                 } finally { opening = false; }
             }

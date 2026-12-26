@@ -39,7 +39,7 @@ public final class HubToolResolver {
         if (version == null) {
             try {
                 ToolProcessRunner.Result result = HubProcessRunner.run(new ProcessBuilder(selected.executable,
-                    "diamond".equalsIgnoreCase(name) ? "version" : "-version"), 5, TimeUnit.SECONDS);
+                    versionArgument(name)), 5, TimeUnit.SECONDS);
                 String output = result.output.trim().replaceAll("[\\r\\n]+", " | ");
                 version = result.exitCode == 0 && !output.isEmpty() ? output : "version unavailable (exit " + result.exitCode + ")";
                 if (version.length() > 500) version = version.substring(0, 500);
@@ -74,7 +74,8 @@ public final class HubToolResolver {
         roots.add(new File(home, "bin"));
         roots.addAll(ApplicationLayout.getBundledToolSearchDirectories());
         File plugins = new File(new File(System.getProperty("user.home"), ".TBtools"), ".Plugin");
-        for (String plugin : new String[]{"BLAST", "Blast", "BlastPlus", "Diamond", "MCScanX"}) {
+        for (String plugin : new String[]{"BLAST", "Blast", "BlastPlus", "Diamond", "MCScanX",
+                "HMMER", "Hmmer", "hmmer"}) {
             roots.add(new File(new File(plugins, plugin), "bin")); roots.add(new File(plugins, plugin));
         }
         for (File root : roots) {
@@ -107,5 +108,16 @@ public final class HubToolResolver {
 
     private static String executableName(String name) {
         return ApplicationLayout.isWindows() && !name.toLowerCase(java.util.Locale.ROOT).endsWith(".exe") ? name + ".exe" : name;
+    }
+
+    private static String versionArgument(String name) {
+        if ("diamond".equalsIgnoreCase(name)) {
+            return "version";
+        }
+        String lower = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith("hmm")) {
+            return "-h";
+        }
+        return "-version";
     }
 }

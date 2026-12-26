@@ -336,8 +336,12 @@ public class GeneDataRetriever {
     }
     
     /**
-     * Get gene expression data from all experiments
-     * For gene IDs, also searches for corresponding transcript IDs
+     * Get gene expression data from all experiments.
+     * <p>
+     * Expression matrices label rows inconsistently: one experiment may store the gene ID while
+     * another stores a transcript ID for the same gene. Every experiment is therefore checked
+     * against the gene ID and its transcript/ID variations, so one match in one experiment does
+     * not hide the remaining experiments from the Expression tab or the multi-experiment heatmap.
      */
     public Map<String, ExpressionData> getGeneExpressionData(String geneId, SpeciesInfo species) {
         return getGeneExpressionData(geneId, species, ExpressionExperimentLoader.load(species));
@@ -350,58 +354,56 @@ public class GeneDataRetriever {
         
         try {
             List<ExpressionExperiment> experiments = loaded.getExperiments();
+            List<String> candidateIds = buildExpressionIdCandidates(geneId);
             
-            // First try the gene ID directly
             for (ExpressionExperiment experiment : experiments) {
-                ExpressionData geneExpression = getGeneExpressionFromExperiment(geneId, experiment);
-                if (geneExpression != null && !geneExpression.getExpressionValues().isEmpty()) {
+                ExpressionData geneExpression = findExpressionInExperiment(geneId, experiment, candidateIds);
+                if (geneExpression != null) {
                     expressionData.put(experiment.getExperimentId(), geneExpression);
                 }
             }
             
-            // If no data found with gene ID, try transcript ID variations
-            if (expressionData.isEmpty()) {
-                String[] transcriptVariations = generateTranscriptIdVariations(geneId);
-                logger.info("Trying transcript ID variations for gene: " + geneId + " -> " + java.util.Arrays.toString(transcriptVariations));
-                
-                for (String transcriptId : transcriptVariations) {
-                    for (ExpressionExperiment experiment : experiments) {
-                        ExpressionData geneExpression = getGeneExpressionFromExperiment(transcriptId, experiment);
-                        if (geneExpression != null && !geneExpression.getExpressionValues().isEmpty()) {
-                            expressionData.put(experiment.getExperimentId(), geneExpression);
-                        }
-                    }
-                    
-                    if (!expressionData.isEmpty()) {
-                        logger.info("Found expression data using transcript ID: " + transcriptId);
-                        break;
-                    }
-                }
-            }
-            
-            // Try general gene ID variations if still no data found
-            if (expressionData.isEmpty()) {
-                String[] variations = generateGeneIdVariations(geneId);
-                for (String variation : variations) {
-                    for (ExpressionExperiment experiment : experiments) {
-                        ExpressionData geneExpression = getGeneExpressionFromExperiment(variation, experiment);
-                        if (geneExpression != null && !geneExpression.getExpressionValues().isEmpty()) {
-                            expressionData.put(experiment.getExperimentId(), geneExpression);
-                        }
-                    }
-                    
-                    if (!expressionData.isEmpty()) {
-                        logger.info("Found expression data using gene ID variation: " + variation);
-                        break;
-                    }
-                }
-            }
+            logger.info("Expression data for " + geneId + " found in " + expressionData.size()
+                + " of " + experiments.size() + " experiment(s)");
             
         } catch (Exception e) {
             logger.log(Level.WARNING, "Error getting expression data for gene: " + geneId, e);
         }
         
         return expressionData;
+    }
+
+    /** Gene ID first, then the transcript and general ID variations the matrices may use. */
+    private List<String> buildExpressionIdCandidates(String geneId) {
+        Set<String> candidates = new LinkedHashSet<>();
+        candidates.add(geneId);
+        candidates.addAll(Arrays.asList(generateTranscriptIdVariations(geneId)));
+        candidates.addAll(Arrays.asList(generateGeneIdVariations(geneId)));
+        return new ArrayList<>(candidates);
+    }
+
+    /**
+     * Returns the first matrix of the experiment that carries any of the candidate IDs.
+     * The returned data is labelled with the requested gene ID, not the matched candidate ID.
+     */
+    private ExpressionData findExpressionInExperiment(String requestedGeneId, ExpressionExperiment experiment,
+                                                       List<String> candidateIds) {
+        for (String candidateId : candidateIds) {
+            ExpressionData found = getGeneExpressionFromExperiment(candidateId, experiment);
+            if (found != null && !found.getExpressionValues().isEmpty()) {
+                return new ExpressionData(requestedGeneId, experiment.getExperimentId(),
+                    found.getExpressionValues());
+            }
+        }
+        // Last resort for IDs this matrix spells with another transcript/version suffix (e.g.
+        // gene1.t2 when only .t1 candidates exist).
+        for (ExpressionMatrix matrix : experiment.getMatrices()) {
+            Map<String, Double> values = matrix.getGeneExpressionByNormalizedId(requestedGeneId);
+            if (values != null && !values.isEmpty()) {
+                return new ExpressionData(requestedGeneId, experiment.getExperimentId(), values);
+            }
+        }
+        return null;
     }
     
     /**

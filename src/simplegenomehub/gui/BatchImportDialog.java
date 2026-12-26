@@ -5,6 +5,7 @@ package simplegenomehub.gui;
 
 import simplegenomehub.runtime.HubWorker;
 
+import simplegenomehub.util.fileio.GenomeFileExtensions;
 import simplegenomehub.model.SpeciesManager;
 import simplegenomehub.model.SpeciesInfo;
 import simplegenomehub.model.GenomeData;
@@ -414,9 +415,7 @@ public class BatchImportDialog extends JDialog {
     private void scanDirectoryEntry(ImportEntry entry) {
         // Look for genome files
         File[] genomeFiles = entry.directory.listFiles((dir, name) -> 
-            name.toLowerCase().endsWith(".fa") || 
-            name.toLowerCase().endsWith(".fasta") ||
-            name.toLowerCase().endsWith(".fas"));
+            GenomeFileExtensions.isGenomeFasta(name) && !GenomeFileExtensions.isDerivedSequenceFile(name));
         
         if (genomeFiles != null && genomeFiles.length > 0) {
             entry.genomeFile = genomeFiles[0]; // Take first one

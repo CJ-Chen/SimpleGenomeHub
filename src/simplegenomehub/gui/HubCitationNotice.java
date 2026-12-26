@@ -4,6 +4,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.util.function.BooleanSupplier;
 import javax.swing.*;
+import simplegenomehub.i18n.I18n;
 
 /** A page-local, one-shot citation card. All state and animation belong to the EDT. */
 final class HubCitationNotice extends JLayeredPane {
@@ -11,8 +12,7 @@ final class HubCitationNotice extends JLayeredPane {
     private static final long FADE_NANOS = 150_000_000L;
     private final BooleanSupplier active;
     private final CitationCard card = new CitationCard();
-    private final JTextArea message = new JTextArea(
-        "For analyses performed in this module, please cite the Simple Genome Hub paper rather than TBtools alone.");
+    private final JTextArea message = new JTextArea(I18n.t("main.citationNotice.message"));
     private final Timer animation = new Timer(30, event -> tick());
     private final HierarchyListener hierarchy = event -> {
         if ((event.getChangeFlags() & (HierarchyEvent.SHOWING_CHANGED | HierarchyEvent.PARENT_CHANGED)) != 0) {
@@ -43,10 +43,10 @@ final class HubCitationNotice extends JLayeredPane {
         card.setFont(SimpleGenomeHubStyle.FONT_SANS_PLAIN_13);
         card.setLayout(new BorderLayout(0, 10));
         card.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
-        JLabel title = new JLabel("Please cite Simple Genome Hub");
+        JLabel title = new JLabel(I18n.t("main.citationNotice.title"));
         title.setFont(SimpleGenomeHubStyle.FONT_SANS_BOLD_18);
         title.setForeground(SimpleGenomeHubUi.TITLE_BLUE);
-        JButton close = button("\u00d7", "Dismiss citation reminder");
+        JButton close = button("\u00d7", I18n.t("main.citationNotice.dismiss"));
         close.setFont(SimpleGenomeHubStyle.FONT_SANS_BOLD_18);
         close.addActionListener(event -> dismiss(true));
         JPanel heading = new JPanel(new BorderLayout(12, 0));
@@ -62,7 +62,7 @@ final class HubCitationNotice extends JLayeredPane {
         message.setFocusable(false);
         message.setOpaque(false);
         message.setBorder(BorderFactory.createEmptyBorder());
-        JLabel reference = new JLabel("<html>Wang et al. (2026). <i>Genomics Communications</i> 3: e021.</html>");
+        JLabel reference = new JLabel(I18n.t("main.citationNotice.reference"));
         reference.setFont(SimpleGenomeHubStyle.FONT_SANS_PLAIN_13);
         reference.setForeground(new Color(70, 80, 95));
         JPanel body = new JPanel(new BorderLayout(0, 10));
@@ -74,7 +74,7 @@ final class HubCitationNotice extends JLayeredPane {
         paper.setFont(SimpleGenomeHubStyle.FONT_SANS_BOLD_13);
         paper.setForeground(SimpleGenomeHubUi.TITLE_BLUE);
         paper.setHorizontalAlignment(SwingConstants.LEFT);
-        paper.getAccessibleContext().setAccessibleName("Open the Simple Genome Hub paper");
+        paper.getAccessibleContext().setAccessibleName(I18n.t("main.citationNotice.openPaper"));
         paper.addActionListener(event -> { dismiss(true); if (active.getAsBoolean()) openPaper.run(); });
         card.add(paper, BorderLayout.SOUTH);
         FocusAdapter rememberFocus = new FocusAdapter() {

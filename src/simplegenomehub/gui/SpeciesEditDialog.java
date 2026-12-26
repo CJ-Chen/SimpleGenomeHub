@@ -5,6 +5,8 @@ package simplegenomehub.gui;
 
 import simplegenomehub.runtime.HubWorker;
 
+import simplegenomehub.util.fileio.GenomeFileExtensions;
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.SpeciesInfo;
 import simplegenomehub.model.SpeciesManager;
 import simplegenomehub.model.GenomeData;
@@ -57,7 +59,8 @@ public class SpeciesEditDialog extends JDialog {
      * Constructor
      */
     public SpeciesEditDialog(Window parent, SpeciesInfo species, SpeciesManager speciesManager) {
-        super(parent, "Edit Species - " + species.getDisplayName(), ModalityType.APPLICATION_MODAL);
+        super(parent, I18n.t("dialog.speciesEdit.title", "name", species.getDisplayName()),
+                ModalityType.APPLICATION_MODAL);
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forComponent(parent));
         
         this.species = species;
@@ -101,14 +104,14 @@ public class SpeciesEditDialog extends JDialog {
         statisticsArea.setBorder(BorderFactory.createLoweredBevelBorder());
         
         // Action buttons
-        updateStatsButton = new JButton("Update Caches");
-        previewGenomeButton = new JButton("Preview Genome");
-        previewAnnotationButton = new JButton("Preview Annotation");
-        openDirectoryButton = new JButton("Open Directory");
+        updateStatsButton = new JButton(I18n.t("dialog.speciesEdit.button.updateCaches"));
+        previewGenomeButton = new JButton(I18n.t("dialog.speciesEdit.button.previewGenome"));
+        previewAnnotationButton = new JButton(I18n.t("dialog.speciesEdit.button.previewAnnotation"));
+        openDirectoryButton = new JButton(I18n.t("dialog.speciesEdit.button.openDirectory"));
         
         // Control buttons
-        saveButton = new JButton("Save Changes");
-        cancelButton = new JButton("Cancel");
+        saveButton = new JButton(I18n.t("dialog.speciesEdit.button.save"));
+        cancelButton = new JButton(I18n.t("common.cancel"));
         
         // Set button sizes
         Dimension buttonSize = new Dimension(130, 25);
@@ -150,33 +153,33 @@ public class SpeciesEditDialog extends JDialog {
      */
     private JPanel createEditPanel() {
         JPanel panel = new JPanel();
-        panel.setBorder(new TitledBorder("Species Information"));
+        panel.setBorder(new TitledBorder(I18n.t("dialog.speciesEdit.section.speciesInfo")));
         panel.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         
         // Species name
         gbc.gridx = 0; gbc.gridy = 0; gbc.anchor = GridBagConstraints.WEST;
         gbc.insets = new Insets(5, 5, 5, 10);
-        panel.add(new JLabel("Species Name:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.speciesEdit.label.speciesName")), gbc);
         gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
         panel.add(speciesNameField, gbc);
         
         // Version
         gbc.gridx = 0; gbc.gridy = 1; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-        panel.add(new JLabel("Version:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.speciesEdit.label.version")), gbc);
         gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
         panel.add(versionField, gbc);
         
         // Import time (read-only)
         gbc.gridx = 0; gbc.gridy = 2; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-        panel.add(new JLabel("Imported:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.speciesEdit.label.imported")), gbc);
         gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
         panel.add(importTimeLabel, gbc);
         
         // Notes
         gbc.gridx = 0; gbc.gridy = 3; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
         gbc.anchor = GridBagConstraints.NORTHWEST;
-        panel.add(new JLabel("Notes:"), gbc);
+        panel.add(new JLabel(I18n.t("dialog.speciesEdit.label.notes")), gbc);
         gbc.gridx = 1; gbc.fill = GridBagConstraints.BOTH; gbc.weightx = 1.0; gbc.weighty = 0.3;
         panel.add(new JScrollPane(notesArea), gbc);
         
@@ -191,20 +194,20 @@ public class SpeciesEditDialog extends JDialog {
         
         // File information section
         JPanel filePanel = new JPanel();
-        filePanel.setBorder(new TitledBorder("File Information"));
+        filePanel.setBorder(new TitledBorder(I18n.t("dialog.speciesEdit.section.fileInformation")));
         filePanel.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         
         // Genome file
         gbc.gridx = 0; gbc.gridy = 0; gbc.anchor = GridBagConstraints.WEST;
         gbc.insets = new Insets(5, 5, 5, 10);
-        filePanel.add(new JLabel("Genome File:"), gbc);
+        filePanel.add(new JLabel(I18n.t("dialog.speciesEdit.label.genomeFile")), gbc);
         gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
         filePanel.add(genomeFileLabel, gbc);
         
         // Annotation file
         gbc.gridx = 0; gbc.gridy = 1; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-        filePanel.add(new JLabel("Annotation File:"), gbc);
+        filePanel.add(new JLabel(I18n.t("dialog.speciesEdit.label.annotationFile")), gbc);
         gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
         filePanel.add(annotationFileLabel, gbc);
         
@@ -223,7 +226,7 @@ public class SpeciesEditDialog extends JDialog {
         
         // Statistics section
         JPanel statsPanel = new JPanel(new BorderLayout());
-        statsPanel.setBorder(new TitledBorder("Genome Statistics"));
+        statsPanel.setBorder(new TitledBorder(I18n.t("dialog.speciesEdit.section.statistics")));
         
         JScrollPane statsScrollPane = new JScrollPane(statisticsArea);
         statsScrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -273,7 +276,7 @@ public class SpeciesEditDialog extends JDialog {
             SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             importTimeLabel.setText(sdf.format(java.sql.Timestamp.valueOf(species.getImportTime())));
         } else {
-            importTimeLabel.setText("Unknown");
+            importTimeLabel.setText(I18n.t("dialog.speciesEdit.label.unknown"));
         }
         
         // Update file information
@@ -290,19 +293,19 @@ public class SpeciesEditDialog extends JDialog {
         // Find genome file
         if (species.getSequenceDir() != null && species.getSequenceDir().exists()) {
             File[] genomeFiles = species.getSequenceDir().listFiles((dir, name) -> 
-                name.toLowerCase().endsWith(".fa") || 
-                name.toLowerCase().endsWith(".fasta") ||
-                name.toLowerCase().endsWith(".fas"));
+                GenomeFileExtensions.isGenomeFasta(name) && !GenomeFileExtensions.isDerivedSequenceFile(name));
             
             if (genomeFiles != null && genomeFiles.length > 0) {
-                genomeFileLabel.setText(genomeFiles[0].getName() + " (" + formatFileSize(genomeFiles[0].length()) + ")");
+                genomeFileLabel.setText(I18n.t("dialog.speciesEdit.label.fileWithSize",
+                    "file", genomeFiles[0].getName(),
+                    "size", formatFileSize(genomeFiles[0].length())));
                 previewGenomeButton.setEnabled(true);
             } else {
-                genomeFileLabel.setText("No genome file found");
+                genomeFileLabel.setText(I18n.t("dialog.speciesEdit.label.noGenomeFile"));
                 previewGenomeButton.setEnabled(false);
             }
         } else {
-            genomeFileLabel.setText("Sequence directory not found");
+            genomeFileLabel.setText(I18n.t("dialog.speciesEdit.label.sequenceDirNotFound"));
             previewGenomeButton.setEnabled(false);
         }
         
@@ -314,14 +317,16 @@ public class SpeciesEditDialog extends JDialog {
                 name.toLowerCase().endsWith(".gtf"));
             
             if (annotationFiles != null && annotationFiles.length > 0) {
-                annotationFileLabel.setText(annotationFiles[0].getName() + " (" + formatFileSize(annotationFiles[0].length()) + ")");
+                annotationFileLabel.setText(I18n.t("dialog.speciesEdit.label.fileWithSize",
+                    "file", annotationFiles[0].getName(),
+                    "size", formatFileSize(annotationFiles[0].length())));
                 previewAnnotationButton.setEnabled(true);
             } else {
-                annotationFileLabel.setText("No annotation file found");
+                annotationFileLabel.setText(I18n.t("dialog.speciesEdit.label.noAnnotationFile"));
                 previewAnnotationButton.setEnabled(false);
             }
         } else {
-            annotationFileLabel.setText("Annotation directory not found");
+            annotationFileLabel.setText(I18n.t("dialog.speciesEdit.label.annotationDirNotFound"));
             previewAnnotationButton.setEnabled(false);
         }
         
@@ -337,7 +342,7 @@ public class SpeciesEditDialog extends JDialog {
             String report = GenomeStatsCalculator.generateStatsReport(species.getGenomeData());
             statisticsArea.setText(report);
         } else {
-            statisticsArea.setText("No statistics available.\nClick 'Update Caches' to regenerate statistics and sequence caches.");
+            statisticsArea.setText(I18n.t("dialog.speciesEdit.message.noStatistics"));
         }
     }
     
@@ -346,7 +351,7 @@ public class SpeciesEditDialog extends JDialog {
      */
     private String formatFileSize(long size) {
         if (size < 1024) {
-            return size + " bytes";
+            return I18n.t("dialog.speciesEdit.fileSize.bytes", "size", size);
         } else if (size < 1024 * 1024) {
             return String.format("%.1f KB", size / 1024.0);
         } else {
@@ -360,9 +365,7 @@ public class SpeciesEditDialog extends JDialog {
     private void previewGenomeFile() {
         if (species.getSequenceDir() != null) {
             File[] genomeFiles = species.getSequenceDir().listFiles((dir, name) -> 
-                name.toLowerCase().endsWith(".fa") || 
-                name.toLowerCase().endsWith(".fasta") ||
-                name.toLowerCase().endsWith(".fas"));
+                GenomeFileExtensions.isGenomeFasta(name) && !GenomeFileExtensions.isDerivedSequenceFile(name));
                 
             if (genomeFiles != null && genomeFiles.length > 0) {
                 FilePreviewDialog dialog = new FilePreviewDialog(this, genomeFiles[0]);
@@ -397,8 +400,8 @@ public class SpeciesEditDialog extends JDialog {
                 Desktop.getDesktop().open(species.getSpeciesDir());
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this,
-                    "Failed to open directory: " + e.getMessage(),
-                    "Open Directory Failed", JOptionPane.ERROR_MESSAGE);
+                    I18n.t("dialog.speciesEdit.message.openDirectoryFailed", "error", e.getMessage()),
+                    I18n.t("dialog.speciesEdit.dialogTitle.openDirectoryFailed"), JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -414,8 +417,8 @@ public class SpeciesEditDialog extends JDialog {
         if (genomeFile == null || !genomeFile.exists() || 
             annotationFile == null || !annotationFile.exists()) {
             JOptionPane.showMessageDialog(this,
-                "Cannot update caches: genome or annotation file not found.",
-                "Update Failed", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.speciesEdit.message.cachesMissing"),
+                I18n.t("dialog.speciesEdit.dialogTitle.updateFailed"), JOptionPane.ERROR_MESSAGE);
             return;
         }
         
@@ -423,11 +426,11 @@ public class SpeciesEditDialog extends JDialog {
         String formatType = TBtoolsSequenceExtractor.getFileFormatString(annotationFile);
         
         // Create progress dialog
-        JDialog progressDialog = new JDialog(this, "Updating Caches", true);
+        JDialog progressDialog = new JDialog(this, I18n.t("dialog.speciesEdit.dialogTitle.updatingCaches"), true);
         JProgressBar progressBar = new JProgressBar(0, 100);
         progressBar.setStringPainted(true);
-        progressBar.setString("Initializing...");
-        JLabel statusLabel = new JLabel("Preparing to update caches...");
+        progressBar.setString(I18n.t("dialog.speciesEdit.status.initializing"));
+        JLabel statusLabel = new JLabel(I18n.t("dialog.speciesEdit.status.preparing"));
         
         JPanel progressPanel = new JPanel(new BorderLayout(10, 10));
         progressPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
@@ -442,11 +445,11 @@ public class SpeciesEditDialog extends JDialog {
         HubWorker<Boolean, String> worker = new HubWorker<Boolean, String>() {
             @Override
             protected Boolean doInBackground() throws Exception {
-                publish("Detected annotation format: " + formatType);
+                publish(I18n.t("dialog.speciesEdit.log.detectedFormat", "format", formatType));
                 setProgress(10);
                 
                 // Update statistics
-                publish("Calculating genome statistics...");
+                publish(I18n.t("dialog.speciesEdit.status.calculating"));
                 setProgress(20);
                 GenomeData newStats = GenomeStatsCalculator.calculateGenomeStats(genomeFile, annotationFile);
                 species.setGenomeData(newStats);
@@ -480,7 +483,7 @@ public class SpeciesEditDialog extends JDialog {
                 if (allProteinFile.exists()) allProteinFile.delete();
                 
                 // Extract representative transcripts using TBtools
-                publish("Extracting representative transcripts...");
+                publish(I18n.t("dialog.speciesEdit.status.extractingTranscripts"));
                 setProgress(35);
                 TBtoolsSequenceExtractor.ExtractionResult transcriptResult = 
                     TBtoolsSequenceExtractor.extractRepresentativeTranscripts(
@@ -491,7 +494,7 @@ public class SpeciesEditDialog extends JDialog {
                 }
                 
                 // Extract ALL transcripts using TBtools
-                publish("Extracting all transcripts...");
+                publish(I18n.t("dialog.speciesEdit.status.extractingAllTranscripts"));
                 setProgress(42);
                 TBtoolsSequenceExtractor.ExtractionResult allTranscriptResult = 
                     TBtoolsSequenceExtractor.extractAllTranscripts(
@@ -502,7 +505,7 @@ public class SpeciesEditDialog extends JDialog {
                 }
                 
                 // Extract representative CDS sequences using TBtools
-                publish("Extracting representative CDS sequences...");
+                publish(I18n.t("dialog.speciesEdit.status.extractingCds"));
                 setProgress(50);
                 TBtoolsSequenceExtractor.ExtractionResult cdsResult = 
                     TBtoolsSequenceExtractor.extractRepresentativeCDS(
@@ -513,7 +516,7 @@ public class SpeciesEditDialog extends JDialog {
                 }
                 
                 // Extract ALL CDS sequences using TBtools
-                publish("Extracting all CDS sequences...");
+                publish(I18n.t("dialog.speciesEdit.status.extractingAllCds"));
                 setProgress(58);
                 TBtoolsSequenceExtractor.ExtractionResult allCdsResult = 
                     TBtoolsSequenceExtractor.extractAllCDS(
@@ -524,7 +527,7 @@ public class SpeciesEditDialog extends JDialog {
                 }
                 
                 // Extract representative protein sequences using TBtools
-                publish("Extracting representative proteins...");
+                publish(I18n.t("dialog.speciesEdit.status.extractingProteins"));
                 setProgress(67);
                 TBtoolsSequenceExtractor.ExtractionResult proteinResult = 
                     TBtoolsSequenceExtractor.extractRepresentativeProteins(
@@ -535,7 +538,7 @@ public class SpeciesEditDialog extends JDialog {
                 }
                 
                 // Extract ALL protein sequences using TBtools
-                publish("Extracting all proteins...");
+                publish(I18n.t("dialog.speciesEdit.status.extractingAllProteins"));
                 setProgress(75);
                 TBtoolsSequenceExtractor.ExtractionResult allProteinResult = 
                     TBtoolsSequenceExtractor.extractAllProteins(
@@ -545,7 +548,7 @@ public class SpeciesEditDialog extends JDialog {
                     throw new Exception("Failed to extract all proteins: " + allProteinResult.getMessage());
                 }
                 
-                publish("Update completed successfully!");
+                publish(I18n.t("dialog.speciesEdit.status.updateCompleted"));
                 setProgress(100);
                 
                 // Log results
@@ -577,18 +580,14 @@ public class SpeciesEditDialog extends JDialog {
                             updateStatisticsDisplay();
 
                             JOptionPane.showMessageDialog(SpeciesEditDialog.this,
-                                "Caches updated successfully!\n" +
-                                "Statistics recalculated and both representative and complete sequence files generated using TBtools.\n\n" +
-                                "Files generated:\n" +
-                                "- Representative sequences: .transcripts.fasta, .cds.fasta, .proteins.fasta\n" +
-                                "- Complete sequences: .all_transcripts.fasta, .all_cds.fasta, .all_proteins.fasta",
-                                "Update Complete", JOptionPane.INFORMATION_MESSAGE);
+                                I18n.t("dialog.speciesEdit.message.cacheUpdated"),
+                                I18n.t("dialog.speciesEdit.dialogTitle.updateComplete"), JOptionPane.INFORMATION_MESSAGE);
                         }
                     } catch (Exception e) {
                         logger.log(Level.WARNING, "Cache update failed", e);
                         JOptionPane.showMessageDialog(SpeciesEditDialog.this,
-                            "Failed to update caches: " + e.getMessage(),
-                            "Update Failed", JOptionPane.ERROR_MESSAGE);
+                            I18n.t("dialog.speciesEdit.message.updateFailed", "error", e.getMessage()),
+                            I18n.t("dialog.speciesEdit.dialogTitle.updateFailed"), JOptionPane.ERROR_MESSAGE);
                     }
                 } finally {
                     progressDialog.dispose();
@@ -617,8 +616,8 @@ public class SpeciesEditDialog extends JDialog {
         
         if (newName.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                "Please enter a species name.",
-                "Input Required", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.speciesEdit.message.noSpeciesName"),
+                I18n.t("dialog.speciesEdit.dialogTitle.inputRequired"), JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -632,10 +631,8 @@ public class SpeciesEditDialog extends JDialog {
         
         if (nameChanged || versionChanged) {
             int result = JOptionPane.showConfirmDialog(this,
-                "Changing the species name or version will rename the species entry\n" +
-                "and update its underlying directory and metadata.\n" +
-                "Do you want to continue?",
-                "Confirm Changes",
+                I18n.t("dialog.speciesEdit.message.confirmRename"),
+                I18n.t("dialog.speciesEdit.dialogTitle.confirmChanges"),
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
                 
@@ -656,8 +653,8 @@ public class SpeciesEditDialog extends JDialog {
         }
         
         JOptionPane.showMessageDialog(this,
-            "Species information updated successfully.",
-            "Save Complete", JOptionPane.INFORMATION_MESSAGE);
+            I18n.t("dialog.speciesEdit.message.saved"),
+            I18n.t("dialog.speciesEdit.dialogTitle.saveComplete"), JOptionPane.INFORMATION_MESSAGE);
             
         dispose();
     }

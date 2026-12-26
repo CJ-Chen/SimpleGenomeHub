@@ -4,6 +4,7 @@
  */
 package simplegenomehub.gui;
 
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.*;
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
@@ -54,7 +55,7 @@ public class ExpressionDataPanel extends JDialog {
      * Constructor
      */
     public ExpressionDataPanel(Window parent, SpeciesInfo species) {
-        super(parent, "Expression Data Management - " + species.getSpeciesName(), ModalityType.MODELESS);
+        super(parent, I18n.t("dialog.expressionData.title", "name", species.getSpeciesName()), ModalityType.MODELESS);
         this.targetSpecies = species;
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forDataPath(species.getSpeciesDir()));
         this.experiments = new ArrayList<>();
@@ -76,7 +77,7 @@ public class ExpressionDataPanel extends JDialog {
         final long generation = ++loadGeneration;
         loading = true;
         updateButtons();
-        detailsArea.setText("Loading expression experiments...");
+        detailsArea.setText(I18n.t("dialog.expressionData.status.loading"));
         simplegenomehub.runtime.HubWorker<ExpressionExperimentLoader.LoadResult, Void> worker =
             new simplegenomehub.runtime.HubWorker<ExpressionExperimentLoader.LoadResult, Void>() {
                 @Override protected ExpressionExperimentLoader.LoadResult doInBackground() {
@@ -85,7 +86,7 @@ public class ExpressionDataPanel extends JDialog {
                 @Override protected void done() {
                     if (!isPresentationCurrent() || generation != loadGeneration) return;
                     try { applyLoadedExperiments(get()); }
-                    catch (Exception failure) { detailsArea.setText("Unable to load expression experiments: " + failure.getMessage()); }
+                    catch (Exception failure) { detailsArea.setText(I18n.t("dialog.expressionData.status.loadFailed", "error", failure.getMessage())); }
                     finally { loading = false; updateButtons(); }
                 }
             };
@@ -132,14 +133,14 @@ public class ExpressionDataPanel extends JDialog {
         detailsArea.setBorder(BorderFactory.createLoweredBevelBorder());
         
         // Action buttons
-        dataTypeButton = new JButton("Set Expression Data Type...");
+        dataTypeButton = new JButton(I18n.t("dialog.expressionData.button.setDataType"));
         dataTypeButton.setEnabled(false);
         dataTypeButton.addActionListener(e -> chooseLegacyDataType());
-        deleteButton = new JButton("Delete Experiment");
-        exportButton = new JButton("Export Data");
-        browseMatrixButton = new JButton("Browse Matrix");
-        filterGenesButton = new JButton("Explore Multi. Gene Expression");
-        refreshButton = new JButton("Refresh");
+        deleteButton = new JButton(I18n.t("dialog.expressionData.button.deleteExperiment"));
+        exportButton = new JButton(I18n.t("dialog.expressionData.button.exportData"));
+        browseMatrixButton = new JButton(I18n.t("dialog.expressionData.button.browseMatrix"));
+        filterGenesButton = new JButton(I18n.t("dialog.expressionData.button.exploreGeneExpression"));
+        refreshButton = new JButton(I18n.t("common.refresh"));
         refreshButton.addActionListener(e -> {
             ExpressionExperimentLoader.invalidate(targetSpecies);
             loadExpressionExperiments();
@@ -159,9 +160,7 @@ public class ExpressionDataPanel extends JDialog {
         setLayout(new BorderLayout(10, 10));
         
         // Top: Instructions
-        JLabel instructionLabel = new JLabel(
-            "<html><b>Expression Data Management</b><br>" + 
-            "Select an experiment to view details and perform operations.</html>");
+        JLabel instructionLabel = new JLabel(I18n.t("dialog.expressionData.instructions"));
         instructionLabel.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
         add(instructionLabel, BorderLayout.NORTH);
         
@@ -171,7 +170,7 @@ public class ExpressionDataPanel extends JDialog {
         
         // Top of split: Experiments table
         tablePanel = new JPanel(new BorderLayout());
-        tablePanel.setBorder(new TitledBorder("Expression Experiments (" + experiments.size() + ")"));
+        tablePanel.setBorder(new TitledBorder(I18n.t("dialog.expressionData.section.experiments", "count", experiments.size())));
         
         JScrollPane tableScrollPane = new JScrollPane(experimentsTable);
         tableScrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -181,7 +180,7 @@ public class ExpressionDataPanel extends JDialog {
         
         // Bottom of split: Details area
         JPanel detailsPanel = new JPanel(new BorderLayout());
-        detailsPanel.setBorder(new TitledBorder("Experiment Details"));
+        detailsPanel.setBorder(new TitledBorder(I18n.t("dialog.expressionData.section.details")));
         
         JScrollPane detailsScrollPane = new JScrollPane(detailsArea);
         detailsScrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -227,58 +226,68 @@ public class ExpressionDataPanel extends JDialog {
         if (selectedRow >= 0 && selectedRow < experiments.size()) {
             ExpressionExperiment experiment = experiments.get(selectedRow);
             StringBuilder details = new StringBuilder();
-            
-            details.append("EXPERIMENT DETAILS\n");
+
+            details.append(I18n.t("dialog.expressionData.details.heading")).append("\n");
             details.append("==================\n\n");
-            details.append("ID: ").append(experiment.getExperimentId()).append("\n");
-            details.append("Name: ").append(experiment.getTitle()).append("\n");
-            details.append("Type: ").append(experiment.getExperimentType()).append("\n");
-            details.append("Description: ").append(experiment.getDescription() != null ? 
-                                                  experiment.getDescription() : "No description").append("\n");
-            details.append("Import Time: ").append(experiment.getImportTime().format(
-                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))).append("\n\n");
-            
-            details.append("DATA MATRICES\n");
+            details.append(I18n.t("dialog.expressionData.details.id",
+                "value", experiment.getExperimentId())).append("\n");
+            details.append(I18n.t("dialog.expressionData.details.name",
+                "value", experiment.getTitle())).append("\n");
+            details.append(I18n.t("dialog.expressionData.details.type",
+                "value", experiment.getExperimentType())).append("\n");
+            details.append(I18n.t("dialog.expressionData.details.description",
+                "value", experiment.getDescription() != null
+                    ? experiment.getDescription()
+                    : I18n.t("dialog.expressionData.details.noDescription"))).append("\n");
+            details.append(I18n.t("dialog.expressionData.details.importTime",
+                "value", experiment.getImportTime().format(
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))).append("\n\n");
+
+            details.append(I18n.t("dialog.expressionData.details.matricesHeading")).append("\n");
             details.append("=============\n");
             List<ExpressionMatrix> matrices = experiment.getMatrices();
             if (matrices.isEmpty()) {
-                details.append("No matrices available\n");
+                details.append(I18n.t("dialog.expressionData.details.noMatrices")).append("\n");
             } else {
                 for (ExpressionMatrix matrix : matrices) {
                     details.append("• ").append(matrix.getName())
                            .append(" (").append(matrix.getDataType().getShortName()).append(")\n");
-                    details.append("  - Genes: ").append(matrix.getGeneCount()).append("\n");
-                    details.append("  - Samples: ").append(matrix.getSampleCount()).append("\n");
-                    details.append("  - Source: ").append(matrix.getSourceFile() != null ? 
-                                                        matrix.getSourceFile().getName() : "Unknown").append("\n");
+                    details.append(I18n.t("dialog.expressionData.details.genes",
+                        "count", matrix.getGeneCount())).append("\n");
+                    details.append(I18n.t("dialog.expressionData.details.samples",
+                        "count", matrix.getSampleCount())).append("\n");
+                    details.append(I18n.t("dialog.expressionData.details.source",
+                        "value", matrix.getSourceFile() != null
+                            ? matrix.getSourceFile().getName()
+                            : I18n.t("dialog.expressionData.details.unknown"))).append("\n");
                     if (matrix.getNotes() != null && !matrix.getNotes().trim().isEmpty()) {
-                        details.append("  - Notes: ").append(matrix.getNotes()).append("\n");
+                        details.append(I18n.t("dialog.expressionData.details.notes",
+                            "value", matrix.getNotes())).append("\n");
                     }
                     details.append("\n");
                 }
             }
-            
-            details.append("SAMPLE INFORMATION\n");
+
+            details.append(I18n.t("dialog.expressionData.details.sampleHeading")).append("\n");
             details.append("==================\n");
             List<String> sampleNames = experiment.getSampleNames();
             if (sampleNames.isEmpty()) {
-                details.append("No samples available\n");
+                details.append(I18n.t("dialog.expressionData.details.noSamples")).append("\n");
             } else {
-                details.append("Total samples: ").append(sampleNames.size()).append("\n");
-                details.append("Sample names: ");
-                if (sampleNames.size() <= 10) {
-                    details.append(String.join(", ", sampleNames));
-                } else {
-                    details.append(String.join(", ", sampleNames.subList(0, 10)))
-                           .append("... (and ").append(sampleNames.size() - 10).append(" more)");
-                }
-                details.append("\n");
+                details.append(I18n.t("dialog.expressionData.details.totalSamples",
+                    "count", sampleNames.size())).append("\n");
+                details.append(I18n.t("dialog.expressionData.details.sampleNames",
+                    "value", sampleNames.size() <= 10
+                        ? String.join(", ", sampleNames)
+                        : String.join(", ", sampleNames.subList(0, 10))
+                            + I18n.t("dialog.expressionData.details.more",
+                                "count", sampleNames.size() - 10))).append("\n");
             }
-            
+
             detailsArea.setText(details.toString());
             detailsArea.setCaretPosition(0); // Scroll to top
         } else {
-            detailsArea.setText("Select an experiment to view details.");
+            detailsArea.setText(I18n.t("dialog.expressionData.placeholder.noSelection"));
         }
     }
     
@@ -308,9 +317,8 @@ public class ExpressionDataPanel extends JDialog {
             ExpressionExperiment experiment = experiments.get(selectedRow);
             
             int result = JOptionPane.showConfirmDialog(this,
-                "Are you sure you want to delete experiment '" + experiment.getTitle() + "'?\n" +
-                "This will permanently remove all associated data files.",
-                "Confirm Delete", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.expressionData.message.confirmDelete", "name", experiment.getTitle()),
+                I18n.t("dialog.expressionData.dialogTitle.confirmDelete"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             
             if (result == JOptionPane.YES_OPTION) {
                 loading = true;
@@ -332,11 +340,13 @@ public class ExpressionDataPanel extends JDialog {
                             if (!isPresentationCurrent()) return;
                             applyLoadedExperiments(get());
                             JOptionPane.showMessageDialog(ExpressionDataPanel.this,
-                                "Experiment deleted successfully.", "Delete Complete", JOptionPane.INFORMATION_MESSAGE);
+                                I18n.t("dialog.expressionData.message.deleteSuccess"),
+                                I18n.t("dialog.expressionData.dialogTitle.deleteComplete"), JOptionPane.INFORMATION_MESSAGE);
                         } catch (Exception failure) {
                             Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                             JOptionPane.showMessageDialog(ExpressionDataPanel.this,
-                                "Error deleting experiment: " + cause.getMessage(), "Delete Error", JOptionPane.ERROR_MESSAGE);
+                                I18n.t("dialog.expressionData.message.deleteError", "error", cause.getMessage()),
+                                I18n.t("dialog.expressionData.dialogTitle.deleteError"), JOptionPane.ERROR_MESSAGE);
                         } finally { loading = false; updateButtons(); }
                     }
                 };
@@ -354,7 +364,7 @@ public class ExpressionDataPanel extends JDialog {
             ExpressionExperiment experiment = experiments.get(selectedRow);
             
             JFileChooser fileChooser = new JFileChooser();
-            fileChooser.setDialogTitle("Export Expression Data");
+            fileChooser.setDialogTitle(I18n.t("dialog.expressionData.dialogTitle.exportExpressionData"));
             fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
             
             if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
@@ -380,14 +390,14 @@ public class ExpressionDataPanel extends JDialog {
                     experiment.saveMetadata(metadataExportFile);
                     
                     JOptionPane.showMessageDialog(this,
-                        "Exported " + exportCount + " data files and metadata to:\n" + targetDir.getAbsolutePath(),
-                        "Export Complete", JOptionPane.INFORMATION_MESSAGE);
+                        I18n.t("dialog.expressionData.message.exportSuccess", "count", exportCount, "path", targetDir.getAbsolutePath()),
+                        I18n.t("dialog.expressionData.dialogTitle.exportComplete"), JOptionPane.INFORMATION_MESSAGE);
                     
                 } catch (Exception e) {
                     logger.warning("Error exporting experiment: " + e.getMessage());
                     JOptionPane.showMessageDialog(this,
-                        "Error exporting experiment: " + e.getMessage(),
-                        "Export Error", JOptionPane.ERROR_MESSAGE);
+                        I18n.t("dialog.expressionData.message.exportError", "error", e.getMessage()),
+                        I18n.t("dialog.expressionData.dialogTitle.exportError"), JOptionPane.ERROR_MESSAGE);
                 }
             }
         }
@@ -404,8 +414,8 @@ public class ExpressionDataPanel extends JDialog {
             
             if (matrices.isEmpty()) {
                 JOptionPane.showMessageDialog(this,
-                    "No matrix data available for this experiment.",
-                    "No Matrix Data", JOptionPane.WARNING_MESSAGE);
+                    I18n.t("dialog.expressionData.message.noMatrixData"),
+                    I18n.t("dialog.expressionData.dialogTitle.noMatrixData"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
             
@@ -427,8 +437,8 @@ public class ExpressionDataPanel extends JDialog {
             
             if (matrices.isEmpty()) {
                 JOptionPane.showMessageDialog(this,
-                    "No matrix data available for this experiment.",
-                    "No Matrix Data", JOptionPane.WARNING_MESSAGE);
+                    I18n.t("dialog.expressionData.message.noMatrixData"),
+                    I18n.t("dialog.expressionData.dialogTitle.noMatrixData"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
             
@@ -445,8 +455,8 @@ public class ExpressionDataPanel extends JDialog {
         final ExpressionExperiment experiment = experiments.get(row);
         if (experiment.getStoredDataType() != null) return;
         Object selected = JOptionPane.showInputDialog(this,
-            "This older experiment has no recorded data type.\nChoose the original measurement type; values will not be converted.",
-            "Set Expression Data Type", JOptionPane.QUESTION_MESSAGE, null,
+            I18n.t("dialog.expressionData.message.legacyTypePrompt"),
+            I18n.t("dialog.expressionData.dialogTitle.setDataType"), JOptionPane.QUESTION_MESSAGE, null,
             ExpressionMatrix.DataType.values(), null);
         if (!(selected instanceof ExpressionMatrix.DataType)) return;
         loading = true;
@@ -472,17 +482,39 @@ public class ExpressionDataPanel extends JDialog {
                         : "Unable to save expression data type", failure);
                     if (dataTypeSaved) {
                         JOptionPane.showMessageDialog(ExpressionDataPanel.this,
-                            "The data type was saved, but the experiment list could not be refreshed.\n"
-                                + "Use Refresh or reopen this window.\n\n" + cause.getMessage(),
-                            "Data Type Saved; Refresh Failed", JOptionPane.WARNING_MESSAGE);
+                            I18n.t("dialog.expressionData.message.dataTypeSavedRefreshFailed",
+                                "error", cause.getMessage()),
+                            I18n.t("dialog.expressionData.dialogTitle.dataTypeSavedRefreshFailed"),
+                            JOptionPane.WARNING_MESSAGE);
                     } else {
                         JOptionPane.showMessageDialog(ExpressionDataPanel.this, cause.getMessage(),
-                            "Unable to Save Data Type", JOptionPane.ERROR_MESSAGE);
+                            I18n.t("dialog.expressionData.dialogTitle.unableToSaveDataType"),
+                            JOptionPane.ERROR_MESSAGE);
                     }
                 } finally { loading = false; updateButtons(); }
             }
         };
         simplegenomehub.runtime.HubSession.execute(this, worker);
+    }
+
+    /**
+     * Selects an experiment by id so its details are visible immediately after an import.
+     * Called by {@link ImportWorkspaceLauncher}; an unknown or missing id leaves the table
+     * unselected instead of failing.
+     */
+    public void selectExperiment(String experimentId) {
+        if (experimentId == null) {
+            return;
+        }
+        for (int row = 0; row < experiments.size(); row++) {
+            if (experimentId.equals(experiments.get(row).getExperimentId())) {
+                experimentsTable.setRowSelectionInterval(row, row);
+                experimentsTable.scrollRectToVisible(experimentsTable.getCellRect(row, 0, true));
+                experimentsTable.requestFocusInWindow();
+                return;
+            }
+        }
+        logger.warning("Imported experiment " + experimentId + " was not found in the experiment list");
     }
 
     private void refreshDetailsArea() {
@@ -494,7 +526,8 @@ public class ExpressionDataPanel extends JDialog {
             detailsArea.setText(details);
             detailsArea.setCaretPosition(0);
         } else {
-            detailsArea.setText(loadResult != null ? loadResult.getDetails() : "Select an experiment to view details.");
+            detailsArea.setText(loadResult != null ? loadResult.getDetails()
+                : I18n.t("dialog.expressionData.placeholder.noSelection"));
         }
     }
     

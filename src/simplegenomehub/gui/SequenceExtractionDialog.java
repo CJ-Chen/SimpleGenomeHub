@@ -5,8 +5,10 @@ package simplegenomehub.gui;
 
 import simplegenomehub.runtime.HubWorker;
 
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.SpeciesInfo;
 import simplegenomehub.util.fileio.AnnotationGeneSubsetWriter;
+import simplegenomehub.util.fileio.OutputDirectoryOpener;
 import simplegenomehub.util.fileio.TBtoolsSequenceExtractor;
 import simplegenomehub.util.fileio.RepresentativeTranscriptSelector;
 import javax.swing.*;
@@ -38,9 +40,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class SequenceExtractionDialog extends JDialog {
 
-    private static final String LOAD_GENE_SET_OPTION = "Load Gene Set";
-    private static final String NO_GENE_SETS_OPTION = "Load Gene Set (No Sets)";
-    
     private SpeciesInfo species;
 
     // Gene selection
@@ -84,7 +83,8 @@ public class SequenceExtractionDialog extends JDialog {
      * Constructor
      */
     public SequenceExtractionDialog(Window parent, SpeciesInfo species) {
-        super(parent, "Extract Sequences - " + species.getDisplayName(), ModalityType.MODELESS);
+        super(parent, I18n.t("dialog.sequenceExtraction.title", "name", species.getDisplayName()),
+                ModalityType.MODELESS);
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forComponent(parent));
         
         this.species = species;
@@ -105,33 +105,42 @@ public class SequenceExtractionDialog extends JDialog {
      */
     private void initializeComponents() {
         // Gene selection components
-        allGenesCheck = new JCheckBox("All Genes", true);
+        allGenesCheck = new JCheckBox(I18n.t("dialog.sequenceExtraction.check.allGenes"), true);
         geneIdInputArea = new JTextArea(3, 36);
         geneIdInputArea.setLineWrap(true);
         geneIdInputArea.setWrapStyleWord(true);
         geneIdInputArea.setBorder(BorderFactory.createLoweredBevelBorder());
         geneSetComboBox = new JComboBox<>();
         geneSetComboBox.setPreferredSize(new Dimension(190, 30));
-        geneSetComboBox.setToolTipText("Load IDs from a Gene Set in the current species");
-        clearGeneIdsButton = new JButton("Clear");
+        geneSetComboBox.setToolTipText(I18n.t("dialog.sequenceExtraction.tip.geneSet"));
+        clearGeneIdsButton = new JButton(I18n.t("common.clear"));
         clearGeneIdsButton.setPreferredSize(SimpleGenomeHubStyle.SIZE_BUTTON_80_X_30);
         availableGeneSetFiles = new ArrayList<>();
 
         // Extraction type checkboxes
-        extractTranscriptsCheck = new JCheckBox("Extract Transcripts", true);
-        extractCdsCheck = new JCheckBox("Extract CDS Sequences", true);
-        extractProteinsCheck = new JCheckBox("Extract Protein Sequences", true);
-        extractPromotersCheck = new JCheckBox("Extract 'Promoter' Sequences", false);
+        extractTranscriptsCheck = new JCheckBox(
+            I18n.t("dialog.sequenceExtraction.check.extractTranscripts"), true);
+        extractCdsCheck = new JCheckBox(
+            I18n.t("dialog.sequenceExtraction.check.extractCds"), true);
+        extractProteinsCheck = new JCheckBox(
+            I18n.t("dialog.sequenceExtraction.check.extractProteins"), true);
+        extractPromotersCheck = new JCheckBox(
+            I18n.t("dialog.sequenceExtraction.check.extractPromoters"), false);
         promoterLengthField = new JTextField("2000", 8);
-        promoterLengthField.setToolTipText("Upstream region length in base pairs");
+        promoterLengthField.setToolTipText(I18n.t("dialog.sequenceExtraction.tip.promoterLength"));
         promoterLengthField.setEnabled(false);
-        representativeOnlyCheck = new JCheckBox("Representative transcripts only", false);
+        representativeOnlyCheck = new JCheckBox(
+            I18n.t("dialog.sequenceExtraction.check.representativeOnly"), false);
         
         // Representative selection options
-        longestTranscriptRadio = new JRadioButton("Longest transcript", true);
-        longestCdsRadio = new JRadioButton("Longest CDS");
-        highestExpressionRadio = new JRadioButton("Highest expression (if available)");
-        firstAnnotationRadio = new JRadioButton("First in annotation");
+        longestTranscriptRadio = new JRadioButton(
+            I18n.t("dialog.sequenceExtraction.radio.longestTranscript"), true);
+        longestCdsRadio = new JRadioButton(
+            I18n.t("dialog.sequenceExtraction.radio.longestCds"));
+        highestExpressionRadio = new JRadioButton(
+            I18n.t("dialog.sequenceExtraction.radio.highestExpression"));
+        firstAnnotationRadio = new JRadioButton(
+            I18n.t("dialog.sequenceExtraction.radio.firstAnnotation"));
         
         representativeGroup = new ButtonGroup();
         representativeGroup.add(longestTranscriptRadio);
@@ -141,19 +150,20 @@ public class SequenceExtractionDialog extends JDialog {
         
         // Output directory
         outputDirField = new JTextField(40);
-        browseButton = new JButton("Browse...");
+        browseButton = new JButton(I18n.t("common.browse"));
 
         // Control buttons
-        extractButton = new JButton("Extract Sequences");
-        extractGffButton = new JButton("Generate Rep. GFF3");
-        openOutputDirButton = new JButton("Open Output Directory");
-        cancelButton = new JButton("Cancel");
+        extractButton = new JButton(I18n.t("dialog.sequenceExtraction.button.extract"));
+        extractGffButton = new JButton(I18n.t("dialog.sequenceExtraction.button.generateGff"));
+        openOutputDirButton = new JButton(
+            I18n.t("dialog.sequenceExtraction.button.openOutputDir"));
+        cancelButton = new JButton(I18n.t("common.cancel"));
         
         // Progress components
         progressBar = new JProgressBar();
         progressBar.setStringPainted(true);
         progressBar.setString("");
-        statusLabel = new JLabel("Ready for sequence extraction");
+        statusLabel = new JLabel(I18n.t("dialog.sequenceExtraction.status.ready"));
         
         logArea = new JTextArea(8, 60);
         logArea.setEditable(false);
@@ -243,7 +253,8 @@ public class SequenceExtractionDialog extends JDialog {
 
         // Sequence types panel
         JPanel typesPanel = new JPanel(new BorderLayout(0, 10));
-        typesPanel.setBorder(new TitledBorder("Sequence Types to Extract"));
+        typesPanel.setBorder(new TitledBorder(
+            I18n.t("dialog.sequenceExtraction.section.sequenceTypes")));
 
         JPanel typesGrid = createTwoColumnTogglePanel(
             extractTranscriptsCheck,
@@ -261,11 +272,11 @@ public class SequenceExtractionDialog extends JDialog {
         JPanel promoterParamPanel = new JPanel();
         promoterParamPanel.setLayout(new BoxLayout(promoterParamPanel, BoxLayout.X_AXIS));
         promoterParamPanel.setOpaque(false);
-        promoterParamPanel.add(new JLabel("Upstream:"));
+        promoterParamPanel.add(new JLabel(I18n.t("dialog.sequenceExtraction.label.upstream")));
         promoterParamPanel.add(Box.createHorizontalStrut(5));
         promoterParamPanel.add(promoterLengthField);
         promoterParamPanel.add(Box.createHorizontalStrut(5));
-        promoterParamPanel.add(new JLabel("bp"));
+        promoterParamPanel.add(new JLabel(I18n.t("dialog.sequenceExtraction.label.bp")));
         promoterParamPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         typesDetailPanel.add(promoterParamPanel);
 
@@ -284,7 +295,8 @@ public class SequenceExtractionDialog extends JDialog {
 
         // Representative selection options
         JPanel representativePanel = new JPanel(new BorderLayout(0, 10));
-        representativePanel.setBorder(new TitledBorder("Representative Transcript Selection"));
+        representativePanel.setBorder(new TitledBorder(
+            I18n.t("dialog.sequenceExtraction.section.representative")));
 
         JPanel representativeGrid = createTwoColumnTogglePanel(
             longestTranscriptRadio,
@@ -296,8 +308,7 @@ public class SequenceExtractionDialog extends JDialog {
 
         // Add description
         JTextArea descArea = new JTextArea(
-            "Representative selection only applies when multiple transcripts exist for a gene. " +
-            "This option reduces redundancy by selecting one transcript per gene based on the chosen criteria.");
+            I18n.t("dialog.sequenceExtraction.desc.representative"));
         descArea.setEditable(false);
         descArea.setOpaque(false);
         descArea.setFont(SimpleGenomeHubStyle.plain(descArea.getFont(), 11f));
@@ -317,7 +328,8 @@ public class SequenceExtractionDialog extends JDialog {
 
     private JPanel createGeneSelectionPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 6));
-        panel.setBorder(new TitledBorder("Gene Selection"));
+        panel.setBorder(new TitledBorder(
+            I18n.t("dialog.sequenceExtraction.section.geneSelection")));
 
         JPanel modePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         modePanel.setOpaque(false);
@@ -326,7 +338,8 @@ public class SequenceExtractionDialog extends JDialog {
 
         JPanel lookupPanel = new JPanel(new BorderLayout(6, 0));
         lookupPanel.setOpaque(false);
-        lookupPanel.add(new JLabel("Sequence ID Lookup:"), BorderLayout.WEST);
+        lookupPanel.add(new JLabel(I18n.t("dialog.sequenceExtraction.label.sequenceIdLookup")),
+            BorderLayout.WEST);
         lookupPanel.add(new JScrollPane(geneIdInputArea), BorderLayout.CENTER);
 
         JPanel controlsPanel = new JPanel();
@@ -387,7 +400,8 @@ public class SequenceExtractionDialog extends JDialog {
      */
     private JPanel createOutputPanel() {
         JPanel panel = new JPanel();
-        panel.setBorder(new TitledBorder("Output Options"));
+        panel.setBorder(new TitledBorder(
+            I18n.t("dialog.sequenceExtraction.section.output")));
         panel.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
 
@@ -397,7 +411,7 @@ public class SequenceExtractionDialog extends JDialog {
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.NONE;
         gbc.insets = new Insets(5, 5, 5, 5);
-        panel.add(new JLabel("Output Directory: "), gbc);
+        panel.add(new JLabel(I18n.t("dialog.sequenceExtraction.label.outputDirectory")), gbc);
 
         // TextField - expands horizontally
         gbc.gridx = 1;
@@ -437,7 +451,8 @@ public class SequenceExtractionDialog extends JDialog {
 
         // Log area panel
         JPanel logPanel = new JPanel(new GridBagLayout());
-        logPanel.setBorder(new TitledBorder("Extraction Log"));
+        logPanel.setBorder(new TitledBorder(
+            I18n.t("dialog.sequenceExtraction.section.log")));
         GridBagConstraints logGbc = new GridBagConstraints();
 
         JScrollPane logScrollPane = new JScrollPane(logArea);
@@ -517,7 +532,9 @@ public class SequenceExtractionDialog extends JDialog {
         }
 
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
-        model.addElement(availableGeneSetFiles.isEmpty() ? NO_GENE_SETS_OPTION : LOAD_GENE_SET_OPTION);
+        model.addElement(availableGeneSetFiles.isEmpty()
+            ? I18n.t("dialog.sequenceExtraction.option.noGeneSets")
+            : I18n.t("dialog.sequenceExtraction.option.loadGeneSet"));
         for (File setFile : availableGeneSetFiles) {
             model.addElement(getGeneSetDisplayName(setFile));
         }
@@ -543,8 +560,8 @@ public class SequenceExtractionDialog extends JDialog {
                 GeneSetFileSupport.readGeneSetContent(setFile));
             if (ids.isEmpty()) {
                 JOptionPane.showMessageDialog(this,
-                    "The selected Gene Set does not contain any IDs.",
-                    "Empty Gene Set", JOptionPane.WARNING_MESSAGE);
+                    I18n.t("dialog.sequenceExtraction.message.emptyGeneSet"),
+                    I18n.t("dialog.sequenceExtraction.emptyGeneSet.title"), JOptionPane.WARNING_MESSAGE);
                 geneSetComboBox.setSelectedIndex(0);
                 return;
             }
@@ -553,8 +570,8 @@ public class SequenceExtractionDialog extends JDialog {
             geneIdInputArea.requestFocusInWindow();
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this,
-                "Failed to load Gene Set:\n" + ex.getMessage(),
-                "Gene Set Load Error", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.message.loadGeneSetFailed", "error", ex.getMessage()),
+                I18n.t("dialog.sequenceExtraction.loadError.title"), JOptionPane.ERROR_MESSAGE);
             geneSetComboBox.setSelectedIndex(0);
         }
     }
@@ -590,8 +607,8 @@ public class SequenceExtractionDialog extends JDialog {
         List<String> inputIds = parseTargetIds(geneIdInputArea.getText());
         if (inputIds.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                "Please enter at least one gene or transcript ID, or load a Gene Set.",
-                "No Gene IDs", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.message.noGeneIds"),
+                I18n.t("dialog.sequenceExtraction.noGeneIds.title"), JOptionPane.WARNING_MESSAGE);
             return null;
         }
 
@@ -608,15 +625,15 @@ public class SequenceExtractionDialog extends JDialog {
                 new LinkedHashSet<>(resolution.getResolvedGeneIds());
             if (resolvedGeneIds.isEmpty()) {
                 JOptionPane.showMessageDialog(this,
-                    "No valid gene IDs were found in the current annotation.",
-                    "No Genes Found", JOptionPane.WARNING_MESSAGE);
+                    I18n.t("dialog.sequenceExtraction.message.noGenesFound"),
+                    I18n.t("dialog.sequenceExtraction.noGenesFound.title"), JOptionPane.WARNING_MESSAGE);
                 return null;
             }
             return resolvedGeneIds;
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this,
-                "Failed to resolve gene IDs:\n" + ex.getMessage(),
-                "Gene ID Resolution Error", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.message.resolveFailed", "error", ex.getMessage()),
+                I18n.t("dialog.sequenceExtraction.resolveError.title"), JOptionPane.ERROR_MESSAGE);
             return null;
         }
     }
@@ -639,11 +656,11 @@ public class SequenceExtractionDialog extends JDialog {
         JTextArea messageArea = new JTextArea(12, 48);
         messageArea.setEditable(false);
         messageArea.setFont(SimpleGenomeHubStyle.FONT_MONOSPACED_PLAIN_12);
-        messageArea.setText("IDs not found in the current annotation:\n\n"
-            + String.join("\n", missingIds));
+        messageArea.setText(I18n.t("dialog.sequenceExtraction.message.missingIds",
+            "ids", String.join("\n", missingIds)));
         messageArea.setCaretPosition(0);
         JOptionPane.showMessageDialog(this, new JScrollPane(messageArea),
-            "Gene IDs Not Found", JOptionPane.WARNING_MESSAGE);
+            I18n.t("dialog.sequenceExtraction.missingIds.title"), JOptionPane.WARNING_MESSAGE);
     }
     
     /**
@@ -652,7 +669,7 @@ public class SequenceExtractionDialog extends JDialog {
     private void browseForOutputDirectory() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-        fileChooser.setDialogTitle("Select Output Directory");
+        fileChooser.setDialogTitle(I18n.t("dialog.sequenceExtraction.chooser.selectOutputDir"));
         
         String currentPath = outputDirField.getText();
         if (!currentPath.isEmpty()) {
@@ -675,8 +692,8 @@ public class SequenceExtractionDialog extends JDialog {
         String outputPath = outputDirField.getText().trim();
         if (outputPath.isEmpty()) {
             JOptionPane.showMessageDialog(this, 
-                "Please specify an output directory first.", 
-                "No Output Directory", 
+                I18n.t("dialog.sequenceExtraction.message.noOutputDir"), 
+                I18n.t("dialog.sequenceExtraction.noOutputDir.title"), 
                 JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -684,15 +701,15 @@ public class SequenceExtractionDialog extends JDialog {
         File outputDir = new File(outputPath);
         if (!outputDir.exists()) {
             int result = JOptionPane.showConfirmDialog(this,
-                "Output directory does not exist. Create it?",
-                "Create Directory",
+                I18n.t("dialog.sequenceExtraction.message.outputDirNotExist"),
+                I18n.t("dialog.sequenceExtraction.createDir.title"),
                 JOptionPane.YES_NO_OPTION);
             
             if (result == JOptionPane.YES_OPTION) {
                 if (!outputDir.mkdirs()) {
                     JOptionPane.showMessageDialog(this,
-                        "Failed to create output directory.",
-                        "Error",
+                        I18n.t("dialog.sequenceExtraction.message.createDirFailed"),
+                        I18n.t("common.error"),
                         JOptionPane.ERROR_MESSAGE);
                     return;
                 }
@@ -702,19 +719,11 @@ public class SequenceExtractionDialog extends JDialog {
         }
         
         try {
-            // Open directory in system file explorer
-            if (java.awt.Desktop.isDesktopSupported()) {
-                java.awt.Desktop.getDesktop().open(outputDir);
-            } else {
-                JOptionPane.showMessageDialog(this,
-                    "Desktop operations not supported on this system.",
-                    "Cannot Open Directory",
-                    JOptionPane.WARNING_MESSAGE);
-            }
+            OutputDirectoryOpener.openDirectory(outputDir);
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this,
-                "Failed to open output directory: " + e.getMessage(),
-                "Error",
+                I18n.t("dialog.sequenceExtraction.message.openDirFailed", "error", e.getMessage()),
+                I18n.t("common.error"),
                 JOptionPane.ERROR_MESSAGE);
         }
     }
@@ -728,13 +737,13 @@ public class SequenceExtractionDialog extends JDialog {
         boolean hasAnnotation = species.hasAnnotationFiles();
         
         if (!hasGenome || !hasAnnotation) {
-            String message = "Missing required files:\n";
-            if (!hasGenome) message += "- Genome file (FASTA)\n";
-            if (!hasAnnotation) message += "- Annotation file (GFF3/GTF)\n";
-            message += "\nPlease ensure both files are available before extraction.";
+            String message = I18n.t("dialog.sequenceExtraction.message.missingFiles.header");
+            if (!hasGenome) message += I18n.t("dialog.sequenceExtraction.message.missingFiles.genome");
+            if (!hasAnnotation) message += I18n.t("dialog.sequenceExtraction.message.missingFiles.annotation");
+            message += I18n.t("dialog.sequenceExtraction.message.missingFiles.footer");
             
             JOptionPane.showMessageDialog(this, message,
-                "Missing Files", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.missingFiles.title"), JOptionPane.WARNING_MESSAGE);
             
             extractButton.setEnabled(false);
         }
@@ -751,8 +760,8 @@ public class SequenceExtractionDialog extends JDialog {
             !extractPromotersCheck.isSelected()) {
 
             JOptionPane.showMessageDialog(this,
-                "Please select at least one sequence type to extract.",
-                "No Selection", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.message.selectSequenceType"),
+                I18n.t("dialog.sequenceExtraction.noSelection.title"), JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -764,8 +773,8 @@ public class SequenceExtractionDialog extends JDialog {
         String outputPath = outputDirField.getText().trim();
         if (outputPath.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                "Please specify an output directory.",
-                "No Output Directory", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.message.specifyOutputDir"),
+                I18n.t("dialog.sequenceExtraction.noOutputDir.title"), JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -773,8 +782,8 @@ public class SequenceExtractionDialog extends JDialog {
         if (!outputDir.exists()) {
             if (!outputDir.mkdirs()) {
                 JOptionPane.showMessageDialog(this,
-                    "Failed to create output directory.",
-                    "Directory Creation Failed", JOptionPane.ERROR_MESSAGE);
+                    I18n.t("dialog.sequenceExtraction.message.createDirFailed"),
+                    I18n.t("dialog.sequenceExtraction.createDirFailed.title"), JOptionPane.ERROR_MESSAGE);
                 return;
             }
         }
@@ -782,7 +791,7 @@ public class SequenceExtractionDialog extends JDialog {
         // Disable controls during extraction
         setControlsEnabled(false);
         clearLog();
-        updateStatus("Starting sequence extraction...");
+        updateStatus(I18n.t("dialog.sequenceExtraction.status.starting"));
         progressBar.setValue(0);
         
         // Get input files
@@ -791,12 +800,15 @@ public class SequenceExtractionDialog extends JDialog {
         
         if (genomeFile == null || annotationFile == null) {
             JOptionPane.showMessageDialog(this,
-                "Cannot find genome or annotation files.",
-                "Files Not Found", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.message.filesNotFound"),
+                I18n.t("dialog.sequenceExtraction.filesNotFound.title"), JOptionPane.ERROR_MESSAGE);
             setControlsEnabled(true);
             return;
         }
         
+        // Reasons collected for the final error dialog; the log alone is easy to miss.
+        final List<String> failureDetails = Collections.synchronizedList(new ArrayList<>());
+
         HubWorker<Boolean, String> worker = new HubWorker<Boolean, String>() {
             @Override
             protected Boolean doInBackground() throws Exception {
@@ -804,7 +816,8 @@ public class SequenceExtractionDialog extends JDialog {
                 try {
                     File extractionAnnotationFile = annotationFile;
                     if (!targetGeneIds.isEmpty()) {
-                        publish("Preparing annotation for " + targetGeneIds.size() + " selected genes...");
+                        publish(I18n.t("dialog.sequenceExtraction.log.preparingAnnotation",
+                            "count", targetGeneIds.size()));
                         selectedAnnotationFile = AnnotationGeneSubsetWriter.createSubset(
                             annotationFile, targetGeneIds);
                         extractionAnnotationFile = selectedAnnotationFile;
@@ -823,7 +836,7 @@ public class SequenceExtractionDialog extends JDialog {
                     
                     // Extract transcripts
                     if (extractTranscriptsCheck.isSelected()) {
-                        publish("Extracting transcript sequences...");
+                        publish(I18n.t("dialog.sequenceExtraction.log.extractingTranscripts"));
                         String transcriptFileName = species.getSpeciesDirectoryName() +
                             (representativeOnlyCheck.isSelected() ? "_representative_transcripts.fasta" : "_transcripts.fasta");
                         File outputFile = new File(outputDir, transcriptFileName);
@@ -831,7 +844,8 @@ public class SequenceExtractionDialog extends JDialog {
                         TBtoolsSequenceExtractor.ExtractionResult result;
                         if (representativeOnlyCheck.isSelected()) {
                             String criteria = getSelectionCriteria();
-                            publish("Using representative selection criteria: " + criteria);
+                            publish(I18n.t("dialog.sequenceExtraction.log.usingRepresentativeCriteria",
+                                "criteria", criteria));
                             result = TBtoolsSequenceExtractor.extractRepresentativeTranscripts(
                                 genomeFile, extractionAnnotationFile, outputFile, criteria);
                         } else {
@@ -840,9 +854,15 @@ public class SequenceExtractionDialog extends JDialog {
                         }
 
                         if (result.isSuccess()) {
-                            publish("✓ Extracted transcript sequences to " + outputFile.getName());
+                            publish(I18n.t("dialog.sequenceExtraction.log.extractedTranscripts",
+                                "file", outputFile.getName(),
+                                "count", result.getSequencesExtracted()));
+                            publishExtractionNote(result);
                         } else {
-                            publish("✗ Transcript extraction failed: " + result.getMessage());
+                            publish(I18n.t("dialog.sequenceExtraction.log.transcriptFailed",
+                                "error", result.getMessage()));
+                            failureDetails.add(I18n.t("dialog.sequenceExtraction.log.transcriptFailed",
+                                "error", result.getMessage()));
                             success = false;
                         }
 
@@ -851,7 +871,7 @@ public class SequenceExtractionDialog extends JDialog {
                     
                     // Extract CDS
                     if (extractCdsCheck.isSelected()) {
-                        publish("Extracting CDS sequences...");
+                        publish(I18n.t("dialog.sequenceExtraction.log.extractingCds"));
                         String cdsFileName = species.getSpeciesDirectoryName() +
                             (representativeOnlyCheck.isSelected() ? "_representative_cds.fasta" : "_cds.fasta");
                         File outputFile = new File(outputDir, cdsFileName);
@@ -867,9 +887,15 @@ public class SequenceExtractionDialog extends JDialog {
                         }
 
                         if (result.isSuccess()) {
-                            publish("✓ Extracted CDS sequences to " + outputFile.getName());
+                            publish(I18n.t("dialog.sequenceExtraction.log.extractedCds",
+                                "file", outputFile.getName(),
+                                "count", result.getSequencesExtracted()));
+                            publishExtractionNote(result);
                         } else {
-                            publish("✗ CDS extraction failed");
+                            publish(I18n.t("dialog.sequenceExtraction.log.cdsFailed",
+                                "error", result.getMessage()));
+                            failureDetails.add(I18n.t("dialog.sequenceExtraction.log.cdsFailed",
+                                "error", result.getMessage()));
                             success = false;
                         }
 
@@ -878,7 +904,7 @@ public class SequenceExtractionDialog extends JDialog {
                     
                     // Extract proteins
                     if (extractProteinsCheck.isSelected()) {
-                        publish("Extracting protein sequences...");
+                        publish(I18n.t("dialog.sequenceExtraction.log.extractingProteins"));
                         String proteinFileName = species.getSpeciesDirectoryName() +
                             (representativeOnlyCheck.isSelected() ? "_representative_proteins.fasta" : "_proteins.fasta");
                         File outputFile = new File(outputDir, proteinFileName);
@@ -894,9 +920,15 @@ public class SequenceExtractionDialog extends JDialog {
                         }
 
                         if (result.isSuccess()) {
-                            publish("✓ Extracted protein sequences to " + outputFile.getName());
+                            publish(I18n.t("dialog.sequenceExtraction.log.extractedProteins",
+                                "file", outputFile.getName(),
+                                "count", result.getSequencesExtracted()));
+                            publishExtractionNote(result);
                         } else {
-                            publish("✗ Protein extraction failed");
+                            publish(I18n.t("dialog.sequenceExtraction.log.proteinFailed",
+                                "error", result.getMessage()));
+                            failureDetails.add(I18n.t("dialog.sequenceExtraction.log.proteinFailed",
+                                "error", result.getMessage()));
                             success = false;
                         }
 
@@ -905,11 +937,12 @@ public class SequenceExtractionDialog extends JDialog {
 
                     // Extract promoter sequences if selected
                     if (extractPromotersCheck.isSelected()) {
-                        publish("Extracting promoter sequences...");
+                        publish(I18n.t("dialog.sequenceExtraction.log.extractingPromoters"));
 
                         try {
                             int promoterLength = getPromoterLength();
-                            publish("Promoter upstream length: " + promoterLength + " bp");
+                            publish(I18n.t("dialog.sequenceExtraction.log.promoterLength",
+                                "length", promoterLength));
 
                             String promoterFileName = species.getSpeciesDirectoryName() + "_promoters.fasta";
                             File outputFile = new File(outputDir, promoterFileName);
@@ -919,17 +952,27 @@ public class SequenceExtractionDialog extends JDialog {
                                     genomeFile, extractionAnnotationFile, outputFile, promoterLength);
 
                             if (result.isSuccess()) {
-                                publish("✓ Extracted promoter sequences to " + outputFile.getName() +
-                                       " (" + result.getSequencesExtracted() + " sequences)");
+                                publish(I18n.t("dialog.sequenceExtraction.log.extractedPromoters",
+                                    "file", outputFile.getName(),
+                                    "count", result.getSequencesExtracted()));
                             } else {
-                                publish("✗ Promoter extraction failed: " + result.getMessage());
+                                publish(I18n.t("dialog.sequenceExtraction.log.promoterFailed",
+                                    "error", result.getMessage()));
+                                failureDetails.add(I18n.t("dialog.sequenceExtraction.log.promoterFailed",
+                                    "error", result.getMessage()));
                                 success = false;
                             }
                         } catch (NumberFormatException e) {
-                            publish("✗ Invalid promoter length: " + e.getMessage());
+                            publish(I18n.t("dialog.sequenceExtraction.log.invalidPromoterLength",
+                                    "error", e.getMessage()));
+                            failureDetails.add(I18n.t("dialog.sequenceExtraction.log.invalidPromoterLength",
+                                    "error", e.getMessage()));
                             success = false;
                         } catch (Exception e) {
-                            publish("✗ Promoter extraction error: " + e.getMessage());
+                            publish(I18n.t("dialog.sequenceExtraction.log.promoterError",
+                                    "error", e.getMessage()));
+                            failureDetails.add(I18n.t("dialog.sequenceExtraction.log.promoterError",
+                                    "error", e.getMessage()));
                             success = false;
                         }
 
@@ -937,15 +980,15 @@ public class SequenceExtractionDialog extends JDialog {
                     }
 
                     if (success) {
-                        publish("Sequence extraction completed successfully!");
+                        publish(I18n.t("dialog.sequenceExtraction.log.extractionSuccess"));
                     } else {
-                        publish("Sequence extraction completed with errors.");
+                        publish(I18n.t("dialog.sequenceExtraction.log.extractionErrors"));
                     }
                     
                     return success;
                     
                 } catch (Exception e) {
-                    publish("ERROR: " + e.getMessage());
+                    publish(I18n.t("dialog.sequenceExtraction.log.error", "error", e.getMessage()));
                     return false;
                 } finally {
                     deleteTemporaryFile(selectedAnnotationFile);
@@ -966,16 +1009,22 @@ public class SequenceExtractionDialog extends JDialog {
                     try {
                         boolean success = get();
                         if (success) {
-                            updateStatus("Extraction completed successfully");
+                            updateStatus(I18n.t("dialog.sequenceExtraction.status.completed"));
                             JOptionPane.showMessageDialog(SequenceExtractionDialog.this,
-                                "Sequence extraction completed successfully!\n" +
-                                "Files saved to: " + outputDir.getAbsolutePath(),
-                                "Extraction Complete", JOptionPane.INFORMATION_MESSAGE);
+                                I18n.t("dialog.sequenceExtraction.message.extractionComplete",
+                                    "path", outputDir.getAbsolutePath()),
+                                I18n.t("dialog.sequenceExtraction.extractionComplete.title"),
+                                JOptionPane.INFORMATION_MESSAGE);
+                            // Reveal the produced files without making the user find the folder.
+                            OutputDirectoryOpener.autoOpen(outputDir);
                         } else {
-                            updateStatus("Extraction completed with errors");
+                            updateStatus(I18n.t("dialog.sequenceExtraction.status.completedWithErrors"));
+                            showFailureReport(failureDetails,
+                                I18n.t("dialog.sequenceExtraction.status.completedWithErrors"));
                         }
                     } catch (Exception e) {
-                        updateStatus("Extraction failed: " + e.getMessage());
+                        updateStatus(I18n.t("dialog.sequenceExtraction.status.failed", "error", e.getMessage()));
+                        showFailureReport(failureDetails, e.getMessage());
                     }
                 } finally {
                     setControlsEnabled(isPresentationCurrent());
@@ -995,44 +1044,60 @@ public class SequenceExtractionDialog extends JDialog {
     }
     
     /**
-     * Get genome file
+     * Genome FASTA of this species.
+     *
+     * <p>Delegating to {@link SpeciesInfo#getGenomeFile()} keeps the file preference
+     * (imported {@code *.genome.*} first, derived files excluded, accepted extensions
+     * such as {@code .fna}) identical to every other part of the application. The old
+     * local scan could pick a {@code .cds.fasta} or an unsupported spelling.</p>
      */
     private File getGenomeFile() {
-        if (species.getSequenceDir() == null) return null;
-
-        File[] genomeFiles = species.getSequenceDir().listFiles((dir, name) -> {
-            String lowerName = name.toLowerCase();
-            // Must contain "genome" and end with fasta extension
-            return lowerName.contains("genome") &&
-                   (lowerName.endsWith(".fa") || lowerName.endsWith(".fasta") || lowerName.endsWith(".fas"));
-        });
-
-        // If genome file found, return it
-        if (genomeFiles != null && genomeFiles.length > 0) {
-            return genomeFiles[0];
-        }
-
-        // Fallback: return any fasta file (but this shouldn't happen in normal cases)
-        File[] allFastaFiles = species.getSequenceDir().listFiles((dir, name) ->
-            name.toLowerCase().endsWith(".fa") ||
-            name.toLowerCase().endsWith(".fasta") ||
-            name.toLowerCase().endsWith(".fas"));
-
-        return (allFastaFiles != null && allFastaFiles.length > 0) ? allFastaFiles[0] : null;
+        return species.getGenomeFile();
     }
-    
+
     /**
-     * Get annotation file
+     * Annotation file of this species, using the same preference rules as the rest of
+     * the application instead of an unsorted directory listing.
      */
     private File getAnnotationFile() {
-        if (species.getAnnotationDir() == null) return null;
-        
-        File[] annotationFiles = species.getAnnotationDir().listFiles((dir, name) -> 
-            name.toLowerCase().endsWith(".gff") || 
-            name.toLowerCase().endsWith(".gff3") ||
-            name.toLowerCase().endsWith(".gtf"));
-        
-        return (annotationFiles != null && annotationFiles.length > 0) ? annotationFiles[0] : null;
+        return species.getAnnotationFile();
+    }
+
+    /**
+     * Shows why an extraction did not finish.
+     *
+     * <p>The log area is easy to overlook, and a failed run used to end with only a
+     * status label, so users reported "extraction produces nothing" without ever
+     * seeing the reason. The collected reasons are repeated in a modal dialog.</p>
+     */
+    private void showFailureReport(List<String> details, String fallback) {
+        StringBuilder report = new StringBuilder();
+        if (details != null) {
+            synchronized (details) {
+                for (String detail : details) {
+                    if (detail == null || detail.trim().isEmpty()) {
+                        continue;
+                    }
+                    if (report.length() > 0) {
+                        report.append('\n');
+                    }
+                    report.append(detail.trim());
+                }
+            }
+        }
+        if (report.length() == 0) {
+            report.append(fallback == null ? "" : fallback);
+        }
+
+        JTextArea reportArea = new JTextArea(report.toString(), 10, 60);
+        reportArea.setEditable(false);
+        reportArea.setLineWrap(true);
+        reportArea.setWrapStyleWord(true);
+        reportArea.setFont(SimpleGenomeHubStyle.FONT_MONOSPACED_PLAIN_12);
+        reportArea.setCaretPosition(0);
+
+        JOptionPane.showMessageDialog(this, new JScrollPane(reportArea),
+            I18n.t("dialog.sequenceExtraction.extractionFailed.title"), JOptionPane.ERROR_MESSAGE);
     }
 
     /**
@@ -1042,10 +1107,12 @@ public class SequenceExtractionDialog extends JDialog {
         String text = promoterLengthField.getText().trim();
         int length = Integer.parseInt(text);
         if (length <= 0) {
-            throw new NumberFormatException("Promoter length must be positive");
+            throw new NumberFormatException(
+                I18n.t("dialog.sequenceExtraction.message.promoterLengthPositive"));
         }
         if (length > 10000) {
-            throw new NumberFormatException("Promoter length too large (max 10000 bp)");
+            throw new NumberFormatException(
+                I18n.t("dialog.sequenceExtraction.message.promoterLengthTooLarge"));
         }
         return length;
     }
@@ -1111,6 +1178,20 @@ public class SequenceExtractionDialog extends JDialog {
         });
     }
 
+    /**
+     * Reports a note attached to a successful extraction, such as "transcripts were
+     * taken from CDS records because the annotation has no exon rows". Without this
+     * the fallback happened silently.
+     */
+    private void publishExtractionNote(TBtoolsSequenceExtractor.ExtractionResult result) {
+        if (result == null) {
+            return;
+        }
+        String note = result.getMessage();
+        if (note != null && !note.trim().isEmpty()) {
+            appendToLog(note.trim());
+        }
+    }
     private void deleteTemporaryFile(File file) {
         if (file != null && file.exists() && !file.delete()) {
             file.deleteOnExit();
@@ -1129,8 +1210,8 @@ public class SequenceExtractionDialog extends JDialog {
         String outputPath = outputDirField.getText().trim();
         if (outputPath.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                "Please specify an output directory.",
-                "No Output Directory", JOptionPane.WARNING_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.message.specifyOutputDir"),
+                I18n.t("dialog.sequenceExtraction.noOutputDir.title"), JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -1138,8 +1219,8 @@ public class SequenceExtractionDialog extends JDialog {
         if (!outputDir.exists()) {
             if (!outputDir.mkdirs()) {
                 JOptionPane.showMessageDialog(this,
-                    "Failed to create output directory.",
-                    "Directory Creation Failed", JOptionPane.ERROR_MESSAGE);
+                    I18n.t("dialog.sequenceExtraction.message.createDirFailed"),
+                    I18n.t("dialog.sequenceExtraction.createDirFailed.title"), JOptionPane.ERROR_MESSAGE);
                 return;
             }
         }
@@ -1147,7 +1228,7 @@ public class SequenceExtractionDialog extends JDialog {
         // Disable controls during generation
         setControlsEnabled(false);
         clearLog();
-        updateStatus("Generating representative transcript GFF3...");
+        updateStatus(I18n.t("dialog.sequenceExtraction.status.gffStarting"));
         progressBar.setValue(0);
         
         // Get input files
@@ -1156,8 +1237,8 @@ public class SequenceExtractionDialog extends JDialog {
         
         if (genomeFile == null || annotationFile == null) {
             JOptionPane.showMessageDialog(this,
-                "Cannot find genome or annotation files.",
-                "Files Not Found", JOptionPane.ERROR_MESSAGE);
+                I18n.t("dialog.sequenceExtraction.message.filesNotFound"),
+                I18n.t("dialog.sequenceExtraction.filesNotFound.title"), JOptionPane.ERROR_MESSAGE);
             setControlsEnabled(true);
             return;
         }
@@ -1167,11 +1248,12 @@ public class SequenceExtractionDialog extends JDialog {
             protected Boolean doInBackground() throws Exception {
                 File selectedAnnotationFile = null;
                 try {
-                    publish("Starting representative transcript GFF3 generation...");
+                    publish(I18n.t("dialog.sequenceExtraction.log.startingGff"));
 
                     File generationAnnotationFile = annotationFile;
                     if (!targetGeneIds.isEmpty()) {
-                        publish("Preparing annotation for " + targetGeneIds.size() + " selected genes...");
+                        publish(I18n.t("dialog.sequenceExtraction.log.preparingAnnotation",
+                            "count", targetGeneIds.size()));
                         selectedAnnotationFile = AnnotationGeneSubsetWriter.createSubset(
                             annotationFile, targetGeneIds);
                         generationAnnotationFile = selectedAnnotationFile;
@@ -1181,14 +1263,16 @@ public class SequenceExtractionDialog extends JDialog {
                     
                     // Convert selection criteria to enum
                     RepresentativeTranscriptSelector.SelectionCriteria criteria = convertSelectionCriteria(getSelectionCriteria());
-                    publish("Using selection criteria: " + criteria);
+                    publish(I18n.t("dialog.sequenceExtraction.log.usingCriteria",
+                                "criteria", criteria));
                     
                     setProgress(50);
                     
                     // Generate GFF3 output file
                     File outputFile = new File(outputDir, species.getSpeciesDirectoryName() + "_representative.gff3");
                     
-                    publish("Writing representative transcript GFF3 to: " + outputFile.getName());
+                    publish(I18n.t("dialog.sequenceExtraction.log.writingGff",
+                                "file", outputFile.getName()));
                     
                     setProgress(75);
                     
@@ -1199,17 +1283,18 @@ public class SequenceExtractionDialog extends JDialog {
                     setProgress(100);
                     
                     if (success) {
-                        publish("✓ Representative transcript GFF3 generated successfully!");
-                        publish("Output file: " + outputFile.getAbsolutePath());
+                        publish(I18n.t("dialog.sequenceExtraction.log.gffSuccess"));
+                        publish(I18n.t("dialog.sequenceExtraction.log.outputFile",
+                                    "path", outputFile.getAbsolutePath()));
                     } else {
-                        publish("ERROR: Failed to generate representative transcript GFF3");
+                        publish(I18n.t("dialog.sequenceExtraction.log.gffFailed"));
                         return false;
                     }
                     
                     return true;
                     
                 } catch (Exception e) {
-                    publish("ERROR: " + e.getMessage());
+                    publish(I18n.t("dialog.sequenceExtraction.log.error", "error", e.getMessage()));
                     return false;
                 } finally {
                     deleteTemporaryFile(selectedAnnotationFile);
@@ -1230,16 +1315,18 @@ public class SequenceExtractionDialog extends JDialog {
                     try {
                         boolean success = get();
                         if (success) {
-                            updateStatus("GFF3 generation completed successfully");
+                            updateStatus(I18n.t("dialog.sequenceExtraction.status.gffCompleted"));
                             JOptionPane.showMessageDialog(SequenceExtractionDialog.this,
-                                "Representative transcript GFF3 generated successfully!\n" +
-                                "File saved to: " + outputDir.getAbsolutePath(),
-                                "Generation Complete", JOptionPane.INFORMATION_MESSAGE);
+                                I18n.t("dialog.sequenceExtraction.message.generationComplete",
+                                    "path", outputDir.getAbsolutePath()),
+                                I18n.t("dialog.sequenceExtraction.generationComplete.title"),
+                                JOptionPane.INFORMATION_MESSAGE);
+                            OutputDirectoryOpener.autoOpen(outputDir);
                         } else {
-                            updateStatus("GFF3 generation failed");
+                            updateStatus(I18n.t("dialog.sequenceExtraction.status.gffFailed"));
                         }
                     } catch (Exception e) {
-                        updateStatus("GFF3 generation error: " + e.getMessage());
+                        updateStatus(I18n.t("dialog.sequenceExtraction.status.gffError", "error", e.getMessage()));
                     }
                 } finally {
                     setControlsEnabled(isPresentationCurrent());

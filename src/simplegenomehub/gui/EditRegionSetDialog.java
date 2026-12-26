@@ -2,6 +2,7 @@ package simplegenomehub.gui;
 
 import simplegenomehub.runtime.HubWorker;
 
+import simplegenomehub.i18n.I18n;
 import simplegenomehub.model.SpeciesInfo;
 import simplegenomehub.util.fileio.SetNoteSupport;
 
@@ -31,7 +32,7 @@ final class EditRegionSetDialog extends JDialog {
     private Map<String, SetNoteSupport.Note> pendingNotes = new LinkedHashMap<>();
 
     EditRegionSetDialog(Window parent, SpeciesInfo species, File regionSetFile, Runnable onUpdateSuccess) {
-        super(parent, "Edit Region Set", ModalityType.MODELESS);
+        super(parent, I18n.t("dialog.editRegionSet.title"), ModalityType.MODELESS);
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forComponent(parent));
         this.species = species;
         simplegenomehub.runtime.HubSession.attach(this, simplegenomehub.runtime.HubSession.forDataPath(species.getSpeciesDir()));
@@ -39,8 +40,8 @@ final class EditRegionSetDialog extends JDialog {
         this.onUpdateSuccess = onUpdateSuccess;
         this.regionSetNameField = new JTextField();
         this.regionSetArea = new JTextArea(14, 48);
-        this.saveButton = new JButton("Save");
-        this.noteButton = new JButton("Note");
+        this.saveButton = new JButton(I18n.t("common.save"));
+        this.noteButton = new JButton(I18n.t("dialog.editRegionSet.button.note"));
 
         initializeComponents();
         setupLayout();
@@ -77,7 +78,7 @@ final class EditRegionSetDialog extends JDialog {
         noteButton.setForeground(SimpleGenomeHubStyle.DIALOG_SECONDARY_BUTTON_TEXT);
         noteButton.setFocusPainted(false);
         noteButton.setPreferredSize(new Dimension(120, 38));
-        noteButton.setToolTipText("Edit the note and the card colour of each region");
+        noteButton.setToolTipText(I18n.t("dialog.editRegionSet.tip.note"));
     }
 
     private void setupLayout() {
@@ -90,7 +91,7 @@ final class EditRegionSetDialog extends JDialog {
 
         JPanel namePanel = new JPanel(new BorderLayout(0, 6));
         namePanel.setOpaque(false);
-        JLabel nameLabel = new JLabel("Region Set Name");
+        JLabel nameLabel = new JLabel(I18n.t("dialog.editRegionSet.label.name"));
         nameLabel.setFont(SimpleGenomeHubStyle.FONT_SANS_BOLD_12);
         namePanel.add(nameLabel, BorderLayout.NORTH);
         namePanel.add(regionSetNameField, BorderLayout.CENTER);
@@ -98,7 +99,7 @@ final class EditRegionSetDialog extends JDialog {
 
         JPanel regionPanel = new JPanel(new BorderLayout(0, 6));
         regionPanel.setOpaque(false);
-        JLabel regionLabel = new JLabel("Region Set");
+        JLabel regionLabel = new JLabel(I18n.t("dialog.editRegionSet.label.regionSet"));
         regionLabel.setFont(SimpleGenomeHubStyle.FONT_SANS_BOLD_12);
         JScrollPane scrollPane = new JScrollPane(regionSetArea);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -154,8 +155,8 @@ final class EditRegionSetDialog extends JDialog {
         } catch (Exception ex) {
             logger.warning("Failed to read region set file: " + ex.getMessage());
             JOptionPane.showMessageDialog(this,
-                "Failed to load region set file:\n" + ex.getMessage(),
-                "Load Failed",
+                I18n.t("dialog.editRegionSet.message.loadFailed", "error", ex.getMessage()),
+                I18n.t("dialog.editRegionSet.dialogTitle.loadFailed"),
                 JOptionPane.ERROR_MESSAGE);
         }
 
@@ -177,8 +178,8 @@ final class EditRegionSetDialog extends JDialog {
         List<String> regionKeys = currentRegionKeys();
         if (regionKeys == null || regionKeys.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                "Enter at least one valid region first.",
-                "No Regions",
+                I18n.t("dialog.editRegionSet.message.noRegions"),
+                I18n.t("dialog.editRegionSet.dialogTitle.noRegions"),
                 JOptionPane.INFORMATION_MESSAGE);
             return;
         }
@@ -186,7 +187,10 @@ final class EditRegionSetDialog extends JDialog {
         String regionSetName = regionSetNameField.getText().trim();
         Map<String, SetNoteSupport.Note> editedNotes = SetNoteUiSupport.editNotes(
             this,
-            "Notes - " + (regionSetName.isEmpty() ? "Region Set" : regionSetName),
+            I18n.t("dialog.editRegionSet.notesTitle", "name",
+                regionSetName.isEmpty()
+                    ? I18n.t("dialog.editRegionSet.name.defaultRegionSet")
+                    : regionSetName),
             regionKeys,
             pendingNotes
         );
@@ -222,8 +226,8 @@ final class EditRegionSetDialog extends JDialog {
 
         if (GeneSetFileSupport.containsInvalidFileNameChars(regionSetName)) {
             JOptionPane.showMessageDialog(this,
-                "Region Set Name contains invalid filename characters.",
-                "Invalid Region Set Name",
+                I18n.t("dialog.editRegionSet.message.invalidName"),
+                I18n.t("dialog.editRegionSet.dialogTitle.invalidName"),
                 JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -234,7 +238,7 @@ final class EditRegionSetDialog extends JDialog {
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this,
                 ex.getMessage(),
-                "Invalid Region Set",
+                I18n.t("dialog.editRegionSet.dialogTitle.invalidRegionSet"),
                 JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -242,8 +246,8 @@ final class EditRegionSetDialog extends JDialog {
         File geneSetDir = species.getGeneSetDir();
         if (geneSetDir == null || !geneSetDir.exists()) {
             JOptionPane.showMessageDialog(this,
-                "GeneSet directory is not available.",
-                "Directory Error",
+                I18n.t("dialog.editRegionSet.message.directoryUnavailable"),
+                I18n.t("dialog.editRegionSet.dialogTitle.directoryError"),
                 JOptionPane.ERROR_MESSAGE);
             return;
         }
@@ -252,8 +256,8 @@ final class EditRegionSetDialog extends JDialog {
             GeneSetFileSupport.buildStandardFileName(regionSetName, GeneSetFileSupport.SetKind.REGION));
         if (!targetFile.equals(originalFile) && targetFile.exists()) {
             JOptionPane.showMessageDialog(this,
-                "Region Set Name conflict.",
-                "Region Set Name Conflict",
+                I18n.t("dialog.editRegionSet.message.nameConflict"),
+                I18n.t("dialog.editRegionSet.dialogTitle.nameConflict"),
                 JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -261,8 +265,8 @@ final class EditRegionSetDialog extends JDialog {
         File statsFile = species.getStatsFile();
         if (statsFile == null || !statsFile.exists()) {
             JOptionPane.showMessageDialog(this,
-                "stat.txt was not found for the selected species.",
-                "stat.txt Missing",
+                I18n.t("dialog.editRegionSet.message.statsMissing"),
+                I18n.t("dialog.editRegionSet.dialogTitle.statsMissing"),
                 JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -303,18 +307,17 @@ final class EditRegionSetDialog extends JDialog {
                             JOptionPane.showMessageDialog(
                                 EditRegionSetDialog.this,
                                 new JScrollPane(errorArea),
-                                "Region Set Validation Failed",
+                                I18n.t("dialog.editRegionSet.dialogTitle.validationFailed"),
                                 JOptionPane.WARNING_MESSAGE
                             );
                             return;
                         }
 
                         // The background task committed the validated file before completing.
-
                         regionSetUpdated = true;
                         JOptionPane.showMessageDialog(EditRegionSetDialog.this,
-                            "Region set updated successfully:\n" + targetFile.getName(),
-                            "Save Complete",
+                            I18n.t("dialog.editRegionSet.message.updated", "file", targetFile.getName()),
+                            I18n.t("dialog.editRegionSet.dialogTitle.saveComplete"),
                             JOptionPane.INFORMATION_MESSAGE);
                         dispose();
                         if (onUpdateSuccess != null && isPresentationCurrent()) {
@@ -323,8 +326,8 @@ final class EditRegionSetDialog extends JDialog {
                     } catch (Exception ex) {
                         logger.warning("Failed to update region set: " + ex.getMessage());
                         JOptionPane.showMessageDialog(EditRegionSetDialog.this,
-                            "Failed to update region set:\n" + ex.getMessage(),
-                            "Save Failed",
+                            I18n.t("dialog.editRegionSet.message.updateFailed", "error", ex.getMessage()),
+                            I18n.t("dialog.editRegionSet.dialogTitle.saveFailed"),
                             JOptionPane.ERROR_MESSAGE);
                     }
                 } finally {
